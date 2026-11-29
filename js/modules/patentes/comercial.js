@@ -539,9 +539,24 @@
                 'oficial': 'Oficial'
             };
 
+            const declaraciones = global.HaciendaStore ? (global.HaciendaStore.get('hacienda_declaraciones') || []) : [];
+            const anioActual = new Date().getFullYear();
+
             return vehiculos.map(v => {
                 const c = contribuyentes.find(item => String(item.id) === String(v.contribuyente_id));
                 const esActivo = (v.estado || 'activo') === 'activo';
+                const decsVehAnio = declaraciones.filter(d => String(d.patente_id) === String(v.id) && Number(d.anio) === anioActual);
+                const tieneLiq = decsVehAnio.length > 0;
+                const todasPagadas = tieneLiq && decsVehAnio.every(d => d.estado === 'pagada');
+                const tienePendienteEditable = decsVehAnio.some(d => d.estado === 'pendiente' && Number(d.monto_pagado_bs || 0) <= 0);
+
+                const btnLiquidacion = !tieneLiq
+                    ? `<button onclick="window.PatentesModule.liquidarVehiculoRapido('${v.id}')" class="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-semibold transition" title="Liquidar Anualidad o Trimestre">
+                            <i class="fas fa-calculator"></i> Liquidar
+                       </button>`
+                    : `<button onclick="window.PatentesModule.verLiquidacionVehiculo('${v.id}')" class="px-2.5 py-1 ${todasPagadas ? 'bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border-sky-500/30' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/30'} border rounded-lg text-[11px] font-semibold transition" title="Ver o gestionar liquidación ${anioActual}">
+                            <i class="fas ${tienePendienteEditable ? 'fa-file-invoice-dollar' : 'fa-eye'}"></i> ${todasPagadas ? 'Ver Liq. (Pagada)' : (tienePendienteEditable ? 'Ver / Modificar Liq.' : 'Ver Liquidación')}
+                       </button>`;
 
                 return `
                     <tr class="hover:bg-slate-800/40 transition">
@@ -575,9 +590,7 @@
                             </span>
                         </td>
                         <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                            <button onclick="window.PatentesModule.liquidarVehiculoRapido('${v.id}')" class="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-semibold transition" title="Liquidar Anualidad o Trimestre">
-                                <i class="fas fa-calculator"></i> Liquidar
-                            </button>
+                            ${btnLiquidacion}
                             <button onclick="window.PatentesModule.abrirModalVehiculo('${v.id}')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] transition" title="Editar">
                                 <i class="fas fa-edit"></i>
                             </button>
@@ -665,7 +678,195 @@
                 Swal.fire({ icon: 'warning', title: 'No se pudo liquidar', text: msg, confirmButtonColor: '#4f46e5' });
                 return;
             }
-            Swal.fire({ icon: 'success', title: 'Liquidación Generada', text: `Cuota vehicular por Bs. ${res.calc.montoBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} lista para cobro en Taquilla.`, confirmButtonColor: '#10b981' });
+            await Swal.fire({ icon: 'success', title: 'Liquidación Generada', text: `Cuota vehicular por Bs. ${res.calc.montoBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} lista para cobro en Taquilla.`, confirmButtonColor: '#10b981' });
+            const container = document.getElementById('app-main-content');
+            if (container) this.render(container);
+        },
+
+        verLiquidacionVehiculo: async function(vehiculoId) {
+            const store = global.HaciendaStore;
+            const cat = global.HaciendaVehiculosCatalogo;
+            if (!store || !cat || typeof Swal === 'undefined') return;
+
+            const v = (store.get('hacienda_vehiculos') || []).find(item => String(item.id) === String(vehiculoId));
+            if (!v) return;
+
+            const anioActual = new Date().getFullYear();
+            const decs = (store.get('hacienda_declaraciones') || [])
+                .filter(d => String(d.patente_id) === String(v.id))
+                .sort((a, b) => Number(b.anio) - Number(a.anio) || Number(a.mes) - Number(b.mes));
+
+            if (decs.length === 0) {
+                return this.liquidarVehiculoRapido(vehiculoId);
+            }
+
+            const decsAnio = decs.filter(d => Number(d.anio) === anioActual);
+            const tieneAnual = decsAnio.some(d => Number(d.mes) === 100);
+            const trimestresLiquidados = decsAnio.filter(d => Number(d.mes) >= 101 && Number(d.mes) <= 104).length;
+            const puedeAgregarTrimestre = !tieneAnual && trimestresLiquidados > 0 && trimestresLiquidados < 4;
+
+            const formatPeriodo = (d) => {
+                const m = Number(d.mes);
+                if (m === 100) return `Anualidad ${d.anio}`;
+                if (m >= 101 && m <= 104) return `Trimestre ${['I', 'II', 'III', 'IV'][m - 101]} (${d.anio})`;
+                return `${d.mes}/${d.anio}`;
+            };
+
+            const filasHtml = decs.map(d => {
+                const total = Number(d.impuesto_determinado_bs || 0);
+                const pagado = Number(d.monto_pagado_bs || 0);
+                const saldo = Number(d.saldo_pendiente_bs != null ? d.saldo_pendiente_bs : Math.max(0, total - pagado));
+                const editable = d.estado === 'pendiente' && pagado <= 0;
+                const badgeCls = d.estado === 'pagada'
+                    ? 'bg-emerald-500/15 text-emerald-700 border-emerald-300'
+                    : (d.estado === 'abono_parcial' ? 'bg-sky-500/15 text-sky-700 border-sky-300' : 'bg-amber-500/15 text-amber-700 border-amber-300');
+                const estadoTxt = d.estado === 'pagada' ? 'PAGADA' : (d.estado === 'abono_parcial' ? 'ABONO PARCIAL' : 'PENDIENTE');
+
+                return `
+                    <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-2 text-left">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-slate-800 text-xs">${formatPeriodo(d)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}">${estadoTxt}</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-[11px] font-mono">
+                            <div><span class="text-slate-500 block font-sans">Total:</span><strong>Bs. ${total.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</strong></div>
+                            <div><span class="text-slate-500 block font-sans">Pagado:</span><strong class="text-emerald-700">Bs. ${pagado.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</strong></div>
+                            <div><span class="text-slate-500 block font-sans">Saldo:</span><strong class="text-amber-700">Bs. ${saldo.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</strong></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px] text-slate-500">
+                            <span>Tasa BCV: Bs. ${Number(d.tasa_bcv_aplicada || 0).toFixed(2)} | Emisión: ${d.fecha_declaracion || '—'}</span>
+                        </div>
+                        ${editable ? `
+                            <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-200">
+                                <button type="button" onclick="window.PatentesModule._accionModalLiq('modificar', '${v.id}', '${d.id}')" class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold">
+                                    Modificar Liquidación
+                                </button>
+                                <button type="button" onclick="window.PatentesModule._accionModalLiq('eliminar', '${v.id}', '${d.id}')" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold">
+                                    Anular
+                                </button>
+                            </div>
+                        ` : `
+                            <div class="text-[10px] text-slate-400 italic pt-1 border-t border-slate-200">
+                                Liquidación con pagos/abonos registrados en caja (no modificable).
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+
+            await Swal.fire({
+                title: `Liquidaciones — ${v.placa}`,
+                html: `<div class="space-y-2 max-h-80 overflow-y-auto pr-1">${filasHtml}</div>`,
+                showCancelButton: puedeAgregarTrimestre,
+                confirmButtonText: 'Cerrar',
+                cancelButtonText: 'Liquidar Otro Trimestre',
+                confirmButtonColor: '#475569',
+                cancelButtonColor: '#10b981'
+            }).then(result => {
+                if (result.dismiss === Swal.DismissReason.cancel && puedeAgregarTrimestre) {
+                    this.liquidarVehiculoRapido(vehiculoId);
+                }
+            });
+        },
+
+        _accionModalLiq: async function(accion, vehiculoId, declaracionId) {
+            if (typeof Swal !== 'undefined') Swal.close();
+            if (accion === 'modificar') {
+                await this.modificarLiquidacionVehiculo(vehiculoId, declaracionId);
+            } else if (accion === 'eliminar') {
+                const conf = await Swal.fire({
+                    icon: 'warning',
+                    title: '¿Anular esta liquidación?',
+                    text: 'Solo se puede anular porque aún no tiene pagos registrados. El vehículo quedará listo para liquidar de nuevo.',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, Anular',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: '#e11d48'
+                });
+                if (!conf.isConfirmed) return;
+                const res = await global.HaciendaVehiculosCatalogo.eliminarLiquidacionVehiculo(declaracionId);
+                if (!res.ok) {
+                    Swal.fire({ icon: 'error', title: 'No se pudo anular', text: 'La liquidación ya posee pagos o abonos registrados.' });
+                    return;
+                }
+                Swal.fire({ icon: 'success', title: 'Liquidación Anulada', text: 'El vehículo quedó libre para una nueva liquidación.', confirmButtonColor: '#10b981' });
+                const container = document.getElementById('app-main-content');
+                if (container) this.render(container);
+            }
+        },
+
+        modificarLiquidacionVehiculo: async function(vehiculoId, declaracionId) {
+            const store = global.HaciendaStore;
+            const cat = global.HaciendaVehiculosCatalogo;
+            if (!store || !cat || typeof Swal === 'undefined') return;
+
+            const v = (store.get('hacienda_vehiculos') || []).find(item => String(item.id) === String(vehiculoId));
+            const dec = (store.get('hacienda_declaraciones') || []).find(d => String(d.id) === String(declaracionId));
+            if (!v || !dec) return;
+
+            const tarifas = cat.getTarifasVehiculos();
+            const sugerida = cat.sugerirTarifaParaVehiculo(v);
+            const esTrim = Number(dec.mes) >= 101 && Number(dec.mes) <= 104;
+            const trimActual = esTrim ? (Number(dec.mes) - 100) : 1;
+
+            const { value: formVals } = await Swal.fire({
+                title: `Modificar Liquidación — ${v.placa}`,
+                html: `
+                    <div class="text-left space-y-3 text-xs">
+                        <div>
+                            <label class="block font-bold mb-1">Categoría / Tarifa (TCMMV)</label>
+                            <select id="swal-mod-tarifa" class="w-full border rounded-lg p-2">
+                                ${tarifas.map(t => `<option value="${t.id}" ${sugerida && t.id === sugerida.id ? 'selected' : ''}>${t.nombre} (${Number(t.valor || 0).toFixed(2)} TCMMV/año)</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block font-bold mb-1">Modalidad</label>
+                                <select id="swal-mod-mod" class="w-full border rounded-lg p-2" onchange="document.getElementById('swal-mod-trim-wrap').style.display = this.value === 'trimestral' ? 'block' : 'none'">
+                                    <option value="anual" ${!esTrim ? 'selected' : ''}>Anualidad (100%)</option>
+                                    <option value="trimestral" ${esTrim ? 'selected' : ''}>Trimestral (1/4)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">Año Fiscal</label>
+                                <input id="swal-mod-anio" type="number" class="w-full border rounded-lg p-2" value="${dec.anio || new Date().getFullYear()}">
+                            </div>
+                        </div>
+                        <div id="swal-mod-trim-wrap" style="display:${esTrim ? 'block' : 'none'}">
+                            <label class="block font-bold mb-1">Trimestre</label>
+                            <select id="swal-mod-trim" class="w-full border rounded-lg p-2">
+                                <option value="1" ${trimActual === 1 ? 'selected' : ''}>Trimestre I (Ene-Mar)</option>
+                                <option value="2" ${trimActual === 2 ? 'selected' : ''}>Trimestre II (Abr-Jun)</option>
+                                <option value="3" ${trimActual === 3 ? 'selected' : ''}>Trimestre III (Jul-Sep)</option>
+                                <option value="4" ${trimActual === 4 ? 'selected' : ''}>Trimestre IV (Oct-Dic)</option>
+                            </select>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Guardar Cambios',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#4f46e5',
+                preConfirm: () => ({
+                    tarifaId: document.getElementById('swal-mod-tarifa')?.value,
+                    modalidad: document.getElementById('swal-mod-mod')?.value,
+                    anio: document.getElementById('swal-mod-anio')?.value,
+                    trimestre: document.getElementById('swal-mod-trim')?.value
+                })
+            });
+
+            if (!formVals) return;
+            const res = await cat.modificarLiquidacionVehiculo(declaracionId, formVals);
+            if (!res.ok) {
+                const msg = res.motivo === 'con_pagos'
+                    ? 'Esta liquidación ya tiene pagos registrados y no puede modificarse.'
+                    : 'Ya existe otra liquidación para ese período o modalidad.';
+                Swal.fire({ icon: 'warning', title: 'No se pudo modificar', text: msg, confirmButtonColor: '#4f46e5' });
+                return;
+            }
+            Swal.fire({ icon: 'success', title: 'Liquidación Actualizada', text: `Nuevo monto: Bs. ${res.calc.montoBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })}`, confirmButtonColor: '#10b981' });
+            const container = document.getElementById('app-main-content');
+            if (container) this.render(container);
         },
 
         alCambiarActividad: function() {

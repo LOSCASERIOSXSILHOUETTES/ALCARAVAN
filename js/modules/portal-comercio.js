@@ -2125,11 +2125,28 @@
                                                         <span>Estatus: ${(v.estado || 'activo').toUpperCase()}</span>
                                                     </span>
                                                     <div class="flex flex-wrap items-center gap-1.5">
-                                                        <button onclick="window.PortalComercio.abrirModalLiquidarVehiculo('${v.id}')" 
-                                                                class="px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/25 transition text-[11px] font-semibold flex items-center gap-1">
-                                                            <i class="fas fa-calculator text-[10px]"></i>
-                                                            <span>Liquidar Anual / Trim.</span>
-                                                        </button>
+                                                        ${(() => {
+                                                            const allDecsBtn = global.HaciendaStore ? (global.HaciendaStore.get('hacienda_declaraciones') || []) : [];
+                                                            const anioBtn = new Date().getFullYear();
+                                                            const decsAnioBtn = allDecsBtn.filter(d => String(d.patente_id) === String(v.id) && Number(d.anio) === anioBtn);
+                                                            if (decsAnioBtn.length === 0) {
+                                                                return `
+                                                                    <button onclick="window.PortalComercio.abrirModalLiquidarVehiculo('${v.id}')" 
+                                                                            class="px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/25 transition text-[11px] font-semibold flex items-center gap-1">
+                                                                        <i class="fas fa-calculator text-[10px]"></i>
+                                                                        <span>Liquidar Anual / Trim.</span>
+                                                                    </button>
+                                                                `;
+                                                            }
+                                                            const todasPagBtn = decsAnioBtn.every(d => d.estado === 'pagada');
+                                                            return `
+                                                                <button onclick="window.PortalComercio.verLiquidacionVehiculo('${v.id}')" 
+                                                                        class="px-3 py-1 rounded-lg ${todasPagBtn ? 'bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border-sky-500/25' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/25'} border transition text-[11px] font-semibold flex items-center gap-1">
+                                                                    <i class="fas fa-eye text-[10px]"></i>
+                                                                    <span>${todasPagBtn ? 'Ver Liq. (Solvente)' : 'Ver Liquidación'}</span>
+                                                                </button>
+                                                            `;
+                                                        })()}
                                                         <button onclick="window.PortalComercio.abrirModalVehiculo('${v.id}')" 
                                                                 class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-300 hover:text-white transition text-[11px] font-medium flex items-center gap-1">
                                                             <i class="fas fa-edit text-[10px]"></i>
@@ -4004,6 +4021,78 @@
         cerrarModalLiquidarVehiculo: function() {
             const modal = document.getElementById('modal-liquidar-vehiculo');
             if (modal) modal.classList.add('hidden');
+        },
+
+        verLiquidacionVehiculo: async function(vehId) {
+            const store = global.HaciendaStore;
+            if (!store || typeof Swal === 'undefined') return;
+
+            const v = (store.get('hacienda_vehiculos') || []).find(item => String(item.id) === String(vehId));
+            if (!v) return;
+
+            const anioActual = new Date().getFullYear();
+            const decs = (store.get('hacienda_declaraciones') || [])
+                .filter(d => String(d.patente_id) === String(v.id))
+                .sort((a, b) => Number(b.anio) - Number(a.anio) || Number(a.mes) - Number(b.mes));
+
+            if (decs.length === 0) {
+                return this.abrirModalLiquidarVehiculo(vehId);
+            }
+
+            const decsAnio = decs.filter(d => Number(d.anio) === anioActual);
+            const tieneAnual = decsAnio.some(d => Number(d.mes) === 100);
+            const trimestresLiq = decsAnio.filter(d => Number(d.mes) >= 101 && Number(d.mes) <= 104).length;
+            const puedeAgregarTrimestre = !tieneAnual && trimestresLiq > 0 && trimestresLiq < 4;
+            const tienePendiente = decs.some(d => d.estado !== 'pagada');
+
+            const formatPeriodo = (d) => {
+                const m = Number(d.mes);
+                if (m === 100) return `Anualidad ${d.anio}`;
+                if (m >= 101 && m <= 104) return `Trimestre ${['I', 'II', 'III', 'IV'][m - 101]} (${d.anio})`;
+                return `${d.mes}/${d.anio}`;
+            };
+
+            const filas = decs.map(d => {
+                const total = Number(d.impuesto_determinado_bs || 0);
+                const pagado = Number(d.monto_pagado_bs || 0);
+                const saldo = Number(d.saldo_pendiente_bs != null ? d.saldo_pendiente_bs : Math.max(0, total - pagado));
+                const badgeCls = d.estado === 'pagada'
+                    ? 'bg-emerald-500/15 text-emerald-700 border-emerald-300'
+                    : (d.estado === 'abono_parcial' ? 'bg-sky-500/15 text-sky-700 border-sky-300' : 'bg-amber-500/15 text-amber-700 border-amber-300');
+                const estadoTxt = d.estado === 'pagada' ? 'PAGADA' : (d.estado === 'abono_parcial' ? 'ABONO PARCIAL' : 'PENDIENTE');
+                return `
+                    <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5 text-left">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-800 text-xs">${formatPeriodo(d)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}">${estadoTxt}</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-[11px] font-mono">
+                            <div><span class="text-slate-500 block font-sans">Total:</span><strong>Bs. ${total.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</strong></div>
+                            <div><span class="text-slate-500 block font-sans">Pagado:</span><strong class="text-emerald-700">Bs. ${pagado.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</strong></div>
+                            <div><span class="text-slate-500 block font-sans">Saldo:</span><strong class="text-amber-700">Bs. ${saldo.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</strong></div>
+                        </div>
+                        <div class="text-[10px] text-slate-500">Tasa BCV: Bs. ${Number(d.tasa_bcv_aplicada || 0).toFixed(2)} | Emisión: ${d.fecha_declaracion || '—'}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const res = await Swal.fire({
+                title: `Liquidaciones — ${v.placa}`,
+                html: `<div class="space-y-2 max-h-80 overflow-y-auto pr-1">${filas}</div>`,
+                showCancelButton: puedeAgregarTrimestre || tienePendiente,
+                confirmButtonText: 'Cerrar',
+                cancelButtonText: puedeAgregarTrimestre ? 'Liquidar Otro Trimestre' : 'Ir a Reportar Pago',
+                confirmButtonColor: '#475569',
+                cancelButtonColor: '#10b981'
+            });
+
+            if (res.dismiss === Swal.DismissReason.cancel) {
+                if (puedeAgregarTrimestre) {
+                    this.abrirModalLiquidarVehiculo(vehId);
+                } else if (tienePendiente) {
+                    this.navegarModulo('pagos');
+                }
+            }
         },
 
         actualizarPreviewLiquidacionVehiculo: function() {

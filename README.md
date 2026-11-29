@@ -140,6 +140,13 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.26 — 29/11/2026
+- **Gestión de Liquidaciones Vehiculares Existentes (`catalogo-vehiculos.js`, `comercial.js`, `portal-comercio.js`):**
+  - Reemplazo dinámico del botón `Liquidar` por `Ver / Modificar Liq.` o `Ver Liq. (Pagada)` cuando el vehículo ya posee una liquidación emitida para el año fiscal en curso, evitando intentos de doble liquidación desde la tabla ERP y el Portal del Contribuyente.
+  - Nuevo modal de inspección de liquidaciones (`verLiquidacionVehiculo`) con detalle de período, total, monto pagado, saldo pendiente, tasa BCV aplicada y estado.
+  - Nuevas operaciones `modificarLiquidacionVehiculo` y `eliminarLiquidacionVehiculo` en `HaciendaVehiculosCatalogo`: permiten editar tarifa/modalidad/año o anular una liquidación únicamente mientras esté `pendiente` y sin abonos registrados (`monto_pagado_bs <= 0`).
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.26`.
+
 ### Version 3.10.25 — 29/11/2026
 - **Auditoría y Sincronización de Semillas Locales (`js/core/store.js`):**
   - Marcado de `ramosSemilla` en `hacienda_ramos_ingreso` con `_sync_pending: true` y auto-restauración única (`alcaravan_ramos_synced_v1`) en el ERP para evitar pérdida de ramos al editar uno individual y sincronizar con Supabase.

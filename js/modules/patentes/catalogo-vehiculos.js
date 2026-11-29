@@ -660,6 +660,73 @@
 
             await store.set('hacienda_declaraciones', nuevaDec);
             return { ok: true, declaracion: nuevaDec, calc };
+        },
+
+        modificarLiquidacionVehiculo: async function (declaracionId, { tarifaId, modalidad, trimestre, anio }) {
+            const store = global.HaciendaStore;
+            if (!store) throw new Error('Store no disponible');
+
+            const declaraciones = store.get('hacienda_declaraciones') || [];
+            const actual = declaraciones.find(d => String(d.id) === String(declaracionId));
+            if (!actual) return { ok: false, motivo: 'no_encontrada' };
+
+            if (actual.estado !== 'pendiente' || Number(actual.monto_pagado_bs || 0) > 0) {
+                return { ok: false, motivo: 'con_pagos' };
+            }
+
+            const anioNum = parseInt(anio || actual.anio || new Date().getFullYear(), 10);
+            const mesCode = modalidad === 'trimestral' ? (100 + parseInt(trimestre || 1, 10)) : 100;
+
+            const otras = declaraciones.filter(d =>
+                String(d.id) !== String(declaracionId) &&
+                String(d.patente_id) === String(actual.patente_id) &&
+                Number(d.anio) === anioNum
+            );
+
+            if (otras.find(d => Number(d.mes) === mesCode)) {
+                return { ok: false, motivo: 'duplicada' };
+            }
+            if (otras.find(d =>
+                (mesCode === 100 && Number(d.mes) >= 101 && Number(d.mes) <= 104) ||
+                (mesCode >= 101 && Number(d.mes) === 100)
+            )) {
+                return { ok: false, motivo: 'conflicto_modalidad' };
+            }
+
+            const calc = this.calcularMontoVehiculo({ tarifaId, modalidad });
+            if (calc.montoBs <= 0) {
+                return { ok: false, motivo: 'monto_cero' };
+            }
+
+            const actualizada = {
+                ...actual,
+                anio: anioNum,
+                mes: mesCode,
+                minimo_tributable_bs: calc.montoBs,
+                impuesto_determinado_bs: calc.montoBs,
+                tasa_bcv_aplicada: calc.tasa,
+                saldo_pendiente_bs: calc.montoBs,
+                updated_at: new Date().toISOString()
+            };
+
+            await store.set('hacienda_declaraciones', actualizada);
+            return { ok: true, declaracion: actualizada, calc };
+        },
+
+        eliminarLiquidacionVehiculo: async function (declaracionId) {
+            const store = global.HaciendaStore;
+            if (!store) throw new Error('Store no disponible');
+
+            const declaraciones = store.get('hacienda_declaraciones') || [];
+            const actual = declaraciones.find(d => String(d.id) === String(declaracionId));
+            if (!actual) return { ok: false, motivo: 'no_encontrada' };
+
+            if (actual.estado !== 'pendiente' || Number(actual.monto_pagado_bs || 0) > 0) {
+                return { ok: false, motivo: 'con_pagos' };
+            }
+
+            await store.remove('hacienda_declaraciones', actual.id);
+            return { ok: true };
         }
     };
 
