@@ -2063,6 +2063,17 @@
                                                     </span>
                                                 </div>
 
+                                                ${Array.isArray(v.fotos) && v.fotos.length > 0 ? `
+                                                    <div class="grid grid-cols-3 gap-2 pt-1">
+                                                        ${v.fotos.slice(0, 3).map((src, idx) => `
+                                                            <div class="h-16 rounded-xl overflow-hidden border border-white/10 bg-black/40 cursor-pointer hover:border-purple-400/50 transition"
+                                                                 onclick="window.PortalComercio.verFotosVehiculo('${v.id}')">
+                                                                <img src="${src}" alt="Foto ${idx + 1}" class="w-full h-full object-cover">
+                                                            </div>
+                                                        `).join('')}
+                                                    </div>
+                                                ` : ''}
+
                                                 <!-- Ficha Técnica -->
                                                 <div class="p-3.5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2 text-xs font-mono">
                                                     <div class="flex items-center justify-between text-neutral-400">
@@ -3649,6 +3660,18 @@
                                                class="w-full bg-[#18181b] border border-white/10 text-white rounded-xl px-3 py-2.5 outline-none font-mono focus:border-purple-500">
                                     </div>
                                 </div>
+
+                                <!-- Fotografías del Vehículo (Máx. 3) -->
+                                <div class="pt-3 border-t border-white/5 space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <label class="text-[11px] text-neutral-400 font-medium">Fotografías del Vehículo (Máx. 3)</label>
+                                        <label class="px-3 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/30 text-[11px] font-semibold cursor-pointer transition">
+                                            <i class="fas fa-camera mr-1"></i> Subir Fotos
+                                            <input type="file" id="veh-fotos-input" accept="image/*" multiple class="hidden" onchange="window.PortalComercio.procesarFotosVehiculo(this)">
+                                        </label>
+                                    </div>
+                                    <div id="veh-fotos-preview" class="grid grid-cols-3 gap-2"></div>
+                                </div>
                             </div>
                         </div>
 
@@ -3741,6 +3764,7 @@
 
                     if (tituloEl) tituloEl.innerHTML = `<i class="fas fa-edit text-emerald-400"></i><span>Editar Vehículo (${v.placa})</span>`;
                     if (btnLabel) btnLabel.innerText = 'Actualizar Vehículo';
+                    this._fotosVehiculoTemp = Array.isArray(v.fotos) ? [...v.fotos].slice(0, 3) : [];
                 }
             } else {
                 if (inputId) inputId.value = '';
@@ -3758,12 +3782,64 @@
                 if (inputCarga) inputCarga.value = '0.00';
                 if (selectEjes) selectEjes.value = '2';
                 if (inputTitulo) inputTitulo.value = '';
+                this._fotosVehiculoTemp = [];
 
                 if (tituloEl) tituloEl.innerHTML = `<i class="fas fa-car text-emerald-400"></i><span>Registrar Vehículo</span>`;
                 if (btnLabel) btnLabel.innerText = 'Guardar Vehículo';
             }
 
+            this.renderPreviewFotosVehiculo();
             m.classList.remove('hidden');
+        },
+
+        _fotosVehiculoTemp: [],
+
+        renderPreviewFotosVehiculo: function() {
+            const box = document.getElementById('veh-fotos-preview');
+            if (!box) return;
+            const fotos = Array.isArray(this._fotosVehiculoTemp) ? this._fotosVehiculoTemp : [];
+            if (fotos.length === 0) {
+                box.innerHTML = `<div class="col-span-3 text-[11px] text-neutral-500 italic py-2 text-center border border-dashed border-white/10 rounded-xl">Sin fotografías adjuntas (opcional, hasta 3 fotos).</div>`;
+                return;
+            }
+            box.innerHTML = fotos.map((src, idx) => `
+                <div class="relative rounded-xl overflow-hidden border border-white/15 bg-black/50 h-20">
+                    <img src="${src}" class="w-full h-full object-cover cursor-pointer" onclick="window.HaciendaVehiculosCatalogo && window.HaciendaVehiculosCatalogo.verFotosLightbox(window.PortalComercio._fotosVehiculoTemp, 'Vista Previa')">
+                    <button type="button" onclick="window.PortalComercio.quitarFotoVehiculo(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white text-[10px] flex items-center justify-center shadow">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `).join('');
+        },
+
+        procesarFotosVehiculo: async function(input) {
+            if (!input || !input.files || input.files.length === 0) return;
+            const cat = global.HaciendaVehiculosCatalogo;
+            if (!cat) return;
+            try {
+                this._fotosVehiculoTemp = await cat.subirFotosVehiculo(input.files, this._fotosVehiculoTemp, 3);
+                this.renderPreviewFotosVehiculo();
+            } catch (err) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'warning', title: 'Error al cargar foto', text: err.message || 'No se pudo procesar la imagen.' });
+                }
+            } finally {
+                input.value = '';
+            }
+        },
+
+        quitarFotoVehiculo: function(idx) {
+            if (!Array.isArray(this._fotosVehiculoTemp)) return;
+            this._fotosVehiculoTemp.splice(idx, 1);
+            this.renderPreviewFotosVehiculo();
+        },
+
+        verFotosVehiculo: function(vehId) {
+            const store = global.HaciendaStore;
+            const cat = global.HaciendaVehiculosCatalogo;
+            if (!store || !cat) return;
+            const v = (store.get('hacienda_vehiculos') || []).find(item => String(item.id) === String(vehId));
+            if (v) cat.verFotosLightbox(v.fotos, v.placa);
         },
 
         cerrarModalVehiculo: function() {
@@ -3853,6 +3929,7 @@
                 capacidad_carga: carga,
                 numero_ejes: ejes,
                 numero_titulo: titulo,
+                fotos: Array.isArray(this._fotosVehiculoTemp) ? this._fotosVehiculoTemp.slice(0, 3) : [],
                 estado: estado,
                 created_at: anterior ? (anterior.created_at || new Date().toISOString()) : new Date().toISOString(),
                 updated_at: new Date().toISOString()

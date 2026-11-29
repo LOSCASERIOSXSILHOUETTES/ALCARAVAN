@@ -1,0 +1,18 @@
+[
+  {
+    "id": "7c218972-20f9-4254-a5c6-16abd107db8d",
+    "numero_patente": "PAT-2026-0001",
+    "contribuyente_id": "9887fb88-3c68-495a-adb7-2f04e2a838bd",
+    "tipo": "comercial",
+    "codigo_locat": "COM-001",
+    "descripcion_actividad": "Venta al por menor de víveres, alimentos secos y abarrotes",
+    "alicuota": 0.01,
+    "minimo_tributable_tcmmv": 0.3,
+    "datos_especificos": {},
+    "estado": "activa",
+    "fecha_emision": "2026-11-23",
+    "fecha_vencimiento": null,
+    "created_at": "2026-11-23T02:49:32.929+00:00",
+    "updated_at": "2026-11-23T02:49:32.929+00:00"
+  }
+]

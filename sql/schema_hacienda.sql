@@ -202,6 +202,7 @@ CREATE TABLE IF NOT EXISTS "public"."hacienda_vehiculos" (
     "capacidad_carga" NUMERIC(10,2) DEFAULT 0,
     "numero_ejes" INT DEFAULT 2,
     "numero_titulo" TEXT,
+    "fotos" JSONB DEFAULT '[]'::jsonb,
     "estado" TEXT DEFAULT 'activo', -- 'activo', 'desincorporado', 'en_tramite'
     "created_at" TIMESTAMPTZ DEFAULT NOW(),
     "updated_at" TIMESTAMPTZ DEFAULT NOW()

@@ -461,6 +461,17 @@
                                                class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 font-mono outline-none focus:border-indigo-500">
                                     </div>
                                 </div>
+
+                                <div class="pt-2 border-t border-slate-800/80 space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <label class="block text-[11px] font-bold text-slate-400">Fotografías del Vehículo (Máx. 3)</label>
+                                        <label class="px-3 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold cursor-pointer transition">
+                                            <i class="fas fa-camera mr-1"></i> Subir Fotos
+                                            <input type="file" id="erp-veh-fotos-input" accept="image/*" multiple class="hidden" onchange="window.PatentesModule.procesarFotosVehiculoErp(this)">
+                                        </label>
+                                    </div>
+                                    <div id="erp-veh-fotos-preview" class="grid grid-cols-3 gap-2"></div>
+                                </div>
                             </div>
 
                             <div class="pt-4 flex justify-end gap-3 border-t border-slate-800">
@@ -591,6 +602,11 @@
                         </td>
                         <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
                             ${btnLiquidacion}
+                            ${Array.isArray(v.fotos) && v.fotos.length > 0 ? `
+                                <button onclick="window.PatentesModule.verFotosVehiculo('${v.id}')" class="px-2 py-1 bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 rounded-lg text-[11px] transition" title="Ver ${v.fotos.length} foto(s)">
+                                    <i class="fas fa-camera"></i> ${v.fotos.length}
+                                </button>
+                            ` : ''}
                             <button onclick="window.PatentesModule.abrirModalVehiculo('${v.id}')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] transition" title="Editar">
                                 <i class="fas fa-edit"></i>
                             </button>
@@ -1161,6 +1177,7 @@
                     if (c) this.setContribuyenteVehiculo(c);
 
                     if (tituloEl) tituloEl.innerHTML = `<i class="fas fa-edit text-indigo-400"></i><span>Editar Vehículo (${v.placa})</span>`;
+                    this._fotosVehiculoTemp = Array.isArray(v.fotos) ? [...v.fotos].slice(0, 3) : [];
                 }
             } else {
                 if (inputId) inputId.value = '';
@@ -1183,11 +1200,63 @@
                 if (selectEjes) selectEjes.value = '2';
                 if (inputTitulo) inputTitulo.value = '';
                 this.resetContribuyenteVehiculoBox();
+                this._fotosVehiculoTemp = [];
 
                 if (tituloEl) tituloEl.innerHTML = `<i class="fas fa-car text-indigo-400"></i><span>Registrar Vehículo en Padrón</span>`;
             }
 
+            this.renderPreviewFotosVehiculoErp();
             modal.classList.remove('hidden');
+        },
+
+        _fotosVehiculoTemp: [],
+
+        renderPreviewFotosVehiculoErp: function() {
+            const box = document.getElementById('erp-veh-fotos-preview');
+            if (!box) return;
+            const fotos = Array.isArray(this._fotosVehiculoTemp) ? this._fotosVehiculoTemp : [];
+            if (fotos.length === 0) {
+                box.innerHTML = `<div class="col-span-3 text-[11px] text-slate-500 italic py-2 text-center border border-dashed border-slate-800 rounded-xl">Sin fotografías adjuntas (opcional, hasta 3 fotos).</div>`;
+                return;
+            }
+            box.innerHTML = fotos.map((src, idx) => `
+                <div class="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950 h-20 group">
+                    <img src="${src}" class="w-full h-full object-cover cursor-pointer" onclick="window.HaciendaVehiculosCatalogo && window.HaciendaVehiculosCatalogo.verFotosLightbox(window.PatentesModule._fotosVehiculoTemp, 'Vista Previa')">
+                    <button type="button" onclick="window.PatentesModule.quitarFotoVehiculoErp(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white text-[10px] flex items-center justify-center shadow">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `).join('');
+        },
+
+        procesarFotosVehiculoErp: async function(input) {
+            if (!input || !input.files || input.files.length === 0) return;
+            const cat = global.HaciendaVehiculosCatalogo;
+            if (!cat) return;
+            try {
+                this._fotosVehiculoTemp = await cat.subirFotosVehiculo(input.files, this._fotosVehiculoTemp, 3);
+                this.renderPreviewFotosVehiculoErp();
+            } catch (err) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'warning', title: 'Error al cargar foto', text: err.message || 'No se pudo procesar la imagen.' });
+                }
+            } finally {
+                input.value = '';
+            }
+        },
+
+        quitarFotoVehiculoErp: function(idx) {
+            if (!Array.isArray(this._fotosVehiculoTemp)) return;
+            this._fotosVehiculoTemp.splice(idx, 1);
+            this.renderPreviewFotosVehiculoErp();
+        },
+
+        verFotosVehiculo: function(vehiculoId) {
+            const store = global.HaciendaStore;
+            const cat = global.HaciendaVehiculosCatalogo;
+            if (!store || !cat) return;
+            const v = (store.get('hacienda_vehiculos') || []).find(item => String(item.id) === String(vehiculoId));
+            if (v) cat.verFotosLightbox(v.fotos, v.placa);
         },
 
         _vehiculoCfg: {
@@ -1295,6 +1364,7 @@
                 capacidad_carga: carga,
                 numero_ejes: ejes,
                 numero_titulo: titulo,
+                fotos: Array.isArray(this._fotosVehiculoTemp) ? this._fotosVehiculoTemp.slice(0, 3) : [],
                 estado: estado,
                 created_at: anterior ? (anterior.created_at || new Date().toISOString()) : new Date().toISOString(),
                 updated_at: new Date().toISOString()

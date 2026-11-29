@@ -140,6 +140,13 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.27 — 29/11/2026
+- **Galería Fotográfica de Vehículos (Hasta 3 Fotos) (`store.js`, `schema_hacienda.sql`, `catalogo-vehiculos.js`, `comercial.js`, `portal-comercio.js`):**
+  - Nuevo campo `fotos` (`JSONB DEFAULT '[]'::jsonb`) en `hacienda_vehiculos`, registrado en `TABLE_SCHEMAS` de `store.js` y en `sql/schema_hacienda.sql`.
+  - Carga de hasta 3 fotografías por vehículo con compresión en Canvas y subida a ImgBB (`HaciendaUploader.subirAImgBB` con fallback offline) tanto en el modal del ERP como en el Portal del Comercio.
+  - Miniaturas en la tarjeta del vehículo (Portal), botón indicador de cámara en la tabla de vehículos (ERP) y visor lightbox (`verFotosLightbox`) para ampliar las imágenes.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.27`.
+
 ### Version 3.10.26 — 29/11/2026
 - **Gestión de Liquidaciones Vehiculares Existentes (`catalogo-vehiculos.js`, `comercial.js`, `portal-comercio.js`):**
   - Reemplazo dinámico del botón `Liquidar` por `Ver / Modificar Liq.` o `Ver Liq. (Pagada)` cuando el vehículo ya posee una liquidación emitida para el año fiscal en curso, evitando intentos de doble liquidación desde la tabla ERP y el Portal del Contribuyente.

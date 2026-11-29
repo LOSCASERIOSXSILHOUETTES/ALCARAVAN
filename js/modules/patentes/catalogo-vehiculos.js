@@ -727,6 +727,47 @@
 
             await store.remove('hacienda_declaraciones', actual.id);
             return { ok: true };
+        },
+
+        subirFotosVehiculo: async function (files, fotosActuales = [], maxFotos = 3) {
+            const lista = Array.isArray(fotosActuales) ? [...fotosActuales] : [];
+            const disponibles = Math.max(0, maxFotos - lista.length);
+            const seleccionados = Array.from(files || []).slice(0, disponibles);
+            if (seleccionados.length === 0) return lista;
+
+            const uploader = global.HaciendaUploader;
+            for (const file of seleccionados) {
+                if (uploader && typeof uploader.subirAImgBB === 'function') {
+                    const url = await uploader.subirAImgBB(file, { allowOfflineFallback: true });
+                    if (url) lista.push(url);
+                }
+            }
+            return lista.slice(0, maxFotos);
+        },
+
+        verFotosLightbox: function (fotos, placa = '') {
+            if (typeof Swal === 'undefined') return;
+            const lista = Array.isArray(fotos) ? fotos.filter(Boolean) : [];
+            if (lista.length === 0) {
+                Swal.fire({ icon: 'info', title: 'Sin fotos', text: 'Este vehículo no tiene fotografías cargadas.' });
+                return;
+            }
+            Swal.fire({
+                title: `Fotos del Vehículo ${placa ? '— ' + placa : ''}`,
+                html: `
+                    <div class="grid grid-cols-1 ${lista.length > 1 ? 'sm:grid-cols-2' : ''} gap-3 max-h-[70vh] overflow-y-auto p-1">
+                        ${lista.map((src, i) => `
+                            <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+                                <img src="${src}" alt="Foto ${i + 1}" class="w-full h-48 object-cover cursor-pointer" onclick="window.open('${src}', '_blank')">
+                                <div class="text-[10px] text-slate-300 py-1 font-mono bg-slate-950">Foto ${i + 1} de ${lista.length}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `,
+                width: 680,
+                confirmButtonText: 'Cerrar',
+                confirmButtonColor: '#475569'
+            });
         }
     };
 

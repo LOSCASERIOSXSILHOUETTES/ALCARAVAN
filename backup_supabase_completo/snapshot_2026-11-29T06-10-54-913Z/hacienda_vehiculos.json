@@ -1,0 +1,22 @@
+[
+  {
+    "id": "veh_1795558918592",
+    "contribuyente_id": "9887fb88-3c68-495a-adb7-2f04e2a838bd",
+    "placa": "HEY65L",
+    "marca": "Empire Keeway",
+    "modelo": "Owen 150",
+    "anio": 2012,
+    "uso": "particular",
+    "estado": "activo",
+    "created_at": "2026-11-24T22:21:58.592+00:00",
+    "updated_at": "2026-11-24T22:21:58.593+00:00",
+    "tipo": "moto",
+    "color": "Rojo",
+    "serial_carroceria": "123456789",
+    "serial_motor": "4G63-12345678",
+    "capacidad_puestos": 2,
+    "capacidad_carga": 1,
+    "numero_ejes": 2,
+    "numero_titulo": "12345678"
+  }
+]
