@@ -140,6 +140,12 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.25 — 29/11/2026
+- **Auditoría y Sincronización de Semillas Locales (`js/core/store.js`):**
+  - Marcado de `ramosSemilla` en `hacienda_ramos_ingreso` con `_sync_pending: true` y auto-restauración única (`alcaravan_ramos_synced_v1`) en el ERP para evitar pérdida de ramos al editar uno individual y sincronizar con Supabase.
+  - Marcado de `actividadesIniciales` en `sembrarActividadesLocat()` (`hacienda_actividades_locat`) con `_sync_pending: true` para proteger las semillas del clasificador LOCAT en modo offline antes de completar el batch upload.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.25`.
+
 ### Version 3.10.24 — 29/11/2026
 - **Sincronización y Restauración de Semillas de Tarifario (`js/core/store.js`):**
   - Marcado de `tarifasSemilla` en `hacienda_tarifas_ordenanza` con `_sync_pending: true` para garantizar que las 16 tarifas iniciales se suban a Supabase y no desaparezcan al editar una sola y ejecutarse `downloadFromSupabase()`.

@@ -336,19 +336,30 @@
                 }
             }
 
-            // Sembrar ramos de recaudación si está vacío
+            // Sembrar ramos de recaudación si está vacío o restaurar semillas faltantes una sola vez
+            const ramosSemilla = [
+                { id: 'ramo_01', codigo: '3.01.02.01.00', nombre: 'Patente de Actividades Económicas (Comercio / Servicios)', descripcion: 'Impuesto sobre actividades económicas LOCAT', activo: true, _sync_pending: true },
+                { id: 'ramo_02', codigo: '3.01.03.01.00', nombre: 'Aseo Urbano y Domiciliario', descripcion: 'Tasa de servicio de recolección de desechos sólidos', activo: true, _sync_pending: true },
+                { id: 'ramo_03', codigo: '3.01.01.01.00', nombre: 'Impuesto sobre Inmuebles Urbanos (Derecho de Frente)', descripcion: 'Tributo inmobiliario y catastral', activo: true, _sync_pending: true },
+                { id: 'ramo_04', codigo: '3.01.05.01.00', nombre: 'Patente de Vehículos', descripcion: 'Impuesto sobre vehículos comerciales y particulares', activo: true, _sync_pending: true },
+                { id: 'ramo_05', codigo: '3.01.06.01.00', nombre: 'Tasas Administrativas y Certificaciones', descripcion: 'Solvencias, copias certificadas y trámites de taquilla', activo: true, _sync_pending: true }
+            ];
             if (!this._cache['hacienda_ramos_ingreso'] || this._cache['hacienda_ramos_ingreso'].length === 0) {
-                const ramosIniciales = [
-                    { id: 'ramo_01', codigo: '3.01.02.01.00', nombre: 'Patente de Actividades Económicas (Comercio / Servicios)', descripcion: 'Impuesto sobre actividades económicas LOCAT', activo: true },
-                    { id: 'ramo_02', codigo: '3.01.03.01.00', nombre: 'Aseo Urbano y Domiciliario', descripcion: 'Tasa de servicio de recolección de desechos sólidos', activo: true },
-                    { id: 'ramo_03', codigo: '3.01.01.01.00', nombre: 'Impuesto sobre Inmuebles Urbanos (Derecho de Frente)', descripcion: 'Tributo inmobiliario y catastral', activo: true },
-                    { id: 'ramo_04', codigo: '3.01.05.01.00', nombre: 'Patente de Vehículos', descripcion: 'Impuesto sobre vehículos comerciales y particulares', activo: true },
-                    { id: 'ramo_05', codigo: '3.01.06.01.00', nombre: 'Tasas Administrativas y Certificaciones', descripcion: 'Solvencias, copias certificadas y trámites de taquilla', activo: true }
-                ];
-                this._cache['hacienda_ramos_ingreso'] = ramosIniciales;
+                this._cache['hacienda_ramos_ingreso'] = ramosSemilla;
                 if (this._localStore) {
-                    await this._localStore.setItem('tbl_hacienda_ramos_ingreso', ramosIniciales);
+                    await this._localStore.setItem('tbl_hacienda_ramos_ingreso', ramosSemilla);
                 }
+            } else if (!this.isPortal() && typeof localStorage !== 'undefined' && !localStorage.getItem('alcaravan_ramos_synced_v1')) {
+                const actualesRamos = this._cache['hacienda_ramos_ingreso'];
+                const idsActualesRamos = new Set(actualesRamos.map(r => r.id));
+                const faltantesRamos = ramosSemilla.filter(r => !idsActualesRamos.has(r.id));
+                if (faltantesRamos.length > 0) {
+                    this._cache['hacienda_ramos_ingreso'] = [...actualesRamos, ...faltantesRamos];
+                    if (this._localStore) {
+                        await this._localStore.setItem('tbl_hacienda_ramos_ingreso', this._cache['hacienda_ramos_ingreso']);
+                    }
+                }
+                localStorage.setItem('alcaravan_ramos_synced_v1', '1');
             }
 
             // Popups del portal: 100% configurables desde Comunicacion -> Popups (sin semilla hardcodeada)
@@ -463,7 +474,8 @@
                 minimo_tcmmv: Number(s.minimo_tcmmv) || 0.30,
                 activo: s.activo !== false,
                 created_at: s.created_at || ahora,
-                updated_at: s.updated_at || ahora
+                updated_at: s.updated_at || ahora,
+                _sync_pending: true
             }));
             this._cache['hacienda_actividades_locat'] = actividadesIniciales;
             if (this._localStore) {
