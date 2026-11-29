@@ -140,6 +140,12 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.22 — 29/11/2026
+- **Botón y Modal "Ver" Completo en Taquilla (`js/modules/caja/taquilla.js`):**
+  - Reemplazo de los botones directos de aprobar/rechazar en la fila de pagos pendientes por un botón **Ver** (con indicador visual si trae capture adjunto).
+  - Nuevo modal `verDetallePago()` que muestra los datos completos del contribuyente, declaración, bancos, referencia, monto, capture bancario (`comprobante_url`) y las acciones de **Validar y Conciliar** / **Abonar** / **Rechazar** o **Imprimir Recibo**.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.22`.
+
 ### Version 3.10.21 — 25/11/2026
 - **Persistencia de Sesión del Contribuyente ante F5 (`js/modules/portal-comercio.js`):**
   - Guardado de la sesión activa (`alcaravan_portal_sesion`) en `localStorage` al iniciar sesión o activar clave, y limpieza explícita al cerrar consulta (`cerrarConsulta()`).

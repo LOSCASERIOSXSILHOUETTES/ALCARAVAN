@@ -275,28 +275,16 @@
                         </td>
                         <td class="py-3 px-4 text-right">
                             <div class="flex items-center justify-end gap-1.5 flex-wrap">
+                                <button onclick="window.CajaModule.verDetallePago(${p.id})" class="px-2.5 py-1 ${p.estado === 'pendiente' ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'} rounded-lg text-[11px] font-semibold transition inline-flex items-center gap-1.5" title="Ver detalles completos y comprobante">
+                                    <i class="fas fa-eye text-[10px]"></i>
+                                    <span>Ver</span>
+                                    ${p.comprobante_url ? `<i class="fas fa-image text-[10px] text-sky-400" title="Tiene capture adjunto"></i>` : ''}
+                                </button>
                                 ${isConciliado ? `
                                     <button onclick="window.CajaModule.imprimirRecibo(${p.id})" class="px-2.5 py-1 bg-sky-600/20 hover:bg-sky-600/40 text-sky-400 border border-sky-500/30 rounded-lg text-[11px] font-semibold transition" title="Imprimir Recibo">
                                         <i class="fas fa-print"></i> Recibo
                                     </button>
-                                ` : isRechazado ? `
-                                    <button onclick="window.CajaModule.verMotivoRechazo(${p.id})" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-rose-300 rounded-lg text-[11px] font-medium transition" title="Ver Detalle del Rechazo">
-                                        Ver Motivo
-                                    </button>
-                                ` : `
-                                    ${isIncompleto ? `
-                                        <button onclick="window.CajaModule.abonarPago(${p.id})" class="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 rounded-lg text-[11px] font-semibold transition flex items-center gap-1" title="Aceptar como abono parcial (Mantiene la deuda en mora)">
-                                            <i class="fas fa-coins text-[10px]"></i> Abonar
-                                        </button>
-                                    ` : `
-                                        <button onclick="window.CajaModule.conciliarPago(${p.id})" class="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-semibold transition flex items-center gap-1" title="Conciliar y Validar Pago Completo">
-                                            <i class="fas fa-check text-[10px]"></i> Validar
-                                        </button>
-                                    `}
-                                    <button onclick="window.CajaModule.rechazarPago(${p.id})" class="px-2 py-1 bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 border border-rose-500/30 rounded-lg text-[11px] font-semibold transition flex items-center gap-1" title="Rechazar Pago Incompleto o Falso">
-                                        <i class="fas fa-times text-[10px]"></i> Rechazar
-                                    </button>
-                                `}
+                                ` : ''}
                             </div>
                         </td>
                     </tr>
@@ -446,6 +434,158 @@
             } finally {
                 if (btn) { btn.disabled = false; btn.innerText = 'Confirmar y Emitir Recibo'; }
             }
+        },
+
+        verDetallePago: function(pagoId) {
+            const store = global.HaciendaStore;
+            if (!store) return;
+            const pagos = store.get('hacienda_pagos') || [];
+            const p = pagos.find(item => String(item.id) === String(pagoId));
+            if (!p) return;
+
+            const contribuyentes = store.get('hacienda_contribuyentes') || [];
+            const declaraciones = store.get('hacienda_declaraciones') || [];
+            const c = contribuyentes.find(item => String(item.id) === String(p.contribuyente_id));
+            const d = declaraciones.find(item => String(item.id) === String(p.declaracion_id));
+
+            const isConciliado = p.estado === 'conciliado';
+            const isRechazado = p.estado === 'rechazado';
+            const isPendiente = !isConciliado && !isRechazado;
+            const montoDeclarado = d ? Number((d.saldo_pendiente_bs != null ? d.saldo_pendiente_bs : d.impuesto_determinado_bs) || 0) : 0;
+            const montoReportado = Number(p.monto_bs || 0);
+            const isIncompleto = d && montoReportado < montoDeclarado && isPendiente;
+            const faltante = Math.max(0, montoDeclarado - montoReportado);
+
+            let modal = document.getElementById('modal-caja-detalle-pago');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'modal-caja-detalle-pago';
+                modal.className = 'fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden flex items-center justify-center p-4';
+                modal.addEventListener('click', (ev) => {
+                    if (ev.target === modal) this.cerrarModalDetallePago();
+                });
+                document.body.appendChild(modal);
+            }
+
+            const badgeEstado = isConciliado
+                ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">CONCILIADO</span>'
+                : isRechazado
+                    ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">RECHAZADO</span>'
+                    : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">PENDIENTE POR VERIFICAR</span>';
+
+            modal.innerHTML = `
+                <div class="bg-slate-900 border border-slate-800 w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden text-left">
+                    <div class="shrink-0 bg-slate-950 px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <span class="font-mono font-bold text-amber-400 text-sm">${p.numero_recibo || 'REC-PEND'}</span>
+                            ${badgeEstado}
+                        </div>
+                        <button type="button" onclick="window.CajaModule.cerrarModalDetallePago()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex-1 min-h-0 overflow-y-auto p-5 space-y-4 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+                            <div>
+                                <div class="text-[10px] uppercase font-bold text-slate-500">Contribuyente</div>
+                                <div class="font-bold text-slate-100 mt-0.5">${c ? c.razon_social : 'ID: ' + p.contribuyente_id}</div>
+                                <div class="font-mono text-slate-400">${c ? c.rif : '--'}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase font-bold text-slate-500">Declaracion / Obligacion</div>
+                                <div class="font-semibold text-slate-200 mt-0.5">${d ? (d.periodo || 'Declaracion #' + d.id) : 'Sin declaracion vinculada'}</div>
+                                ${d ? `<div class="font-mono text-slate-400">Deuda: ${montoDeclarado.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.</div>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+                            <div>
+                                <div class="text-[10px] uppercase font-bold text-slate-500">Monto Reportado</div>
+                                <div class="font-mono font-bold text-base ${isIncompleto ? 'text-amber-400' : 'text-emerald-400'} mt-0.5">
+                                    ${montoReportado.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
+                                </div>
+                                ${isIncompleto ? `<div class="text-[10px] text-amber-300 font-semibold">Faltante: ${faltante.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.</div>` : ''}
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase font-bold text-slate-500">Referencia Bancaria</div>
+                                <div class="font-mono font-bold text-sky-400 mt-0.5">${p.referencia_bancaria || '--'}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase font-bold text-slate-500">Fecha de Pago</div>
+                                <div class="font-mono text-slate-200 mt-0.5">${p.fecha_pago || '--'}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase font-bold text-slate-500">Banco Origen</div>
+                                <div class="text-slate-200 mt-0.5">${p.banco_origen || '--'}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase font-bold text-slate-500">Banco Destino</div>
+                                <div class="text-slate-200 mt-0.5">${p.banco_destino || '--'}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] uppercase font-bold text-slate-500">Canal / Metodo</div>
+                                <div class="text-slate-200 mt-0.5 capitalize">${p.metodo || '--'}</div>
+                            </div>
+                        </div>
+
+                        ${isRechazado ? `
+                        <div class="bg-rose-950/30 border border-rose-500/30 rounded-xl p-3 text-rose-300">
+                            <span class="font-bold uppercase text-[10px] block text-rose-400 mb-0.5">Motivo del Rechazo</span>
+                            ${p.motivo_rechazo || 'Pago rechazado en taquilla.'}
+                        </div>` : ''}
+
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Capture / Comprobante Bancario</span>
+                                ${p.comprobante_url ? `<a href="${p.comprobante_url}" target="_blank" class="text-sky-400 hover:underline text-[11px] font-semibold"><i class="fas fa-external-link-alt mr-1"></i>Abrir original</a>` : ''}
+                            </div>
+                            ${p.comprobante_url ? `
+                                <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 max-h-72 flex items-center justify-center">
+                                    <a href="${p.comprobante_url}" target="_blank" class="block w-full text-center">
+                                        <img src="${p.comprobante_url}" alt="Comprobante bancario" class="max-h-72 mx-auto object-contain">
+                                    </a>
+                                </div>
+                            ` : `
+                                <div class="py-6 text-center rounded-xl border border-dashed border-slate-800 bg-slate-950/40 text-slate-500">
+                                    <i class="fas fa-image text-2xl mb-1.5 block text-slate-700"></i>
+                                    <span>No se adjunto imagen de comprobante.</span>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+
+                    <div class="shrink-0 bg-slate-950 px-5 py-3.5 border-t border-slate-800 flex items-center justify-end gap-2 flex-wrap">
+                        <button type="button" onclick="window.CajaModule.cerrarModalDetallePago()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition">
+                            Cerrar
+                        </button>
+                        ${isConciliado ? `
+                            <button type="button" onclick="window.CajaModule.cerrarModalDetallePago(); window.CajaModule.imprimirRecibo(${p.id})" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+                                <i class="fas fa-print"></i> Imprimir Recibo
+                            </button>
+                        ` : isPendiente ? `
+                            <button type="button" onclick="window.CajaModule.cerrarModalDetallePago(); window.CajaModule.rechazarPago(${p.id})" class="px-4 py-2 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+                                <i class="fas fa-times"></i> Rechazar
+                            </button>
+                            ${isIncompleto ? `
+                                <button type="button" onclick="window.CajaModule.cerrarModalDetallePago(); window.CajaModule.abonarPago(${p.id})" class="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+                                    <i class="fas fa-coins"></i> Aceptar como Abono
+                                </button>
+                            ` : `
+                                <button type="button" onclick="window.CajaModule.cerrarModalDetallePago(); window.CajaModule.conciliarPago(${p.id})" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+                                    <i class="fas fa-check"></i> Validar y Conciliar
+                                </button>
+                            `}
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        },
+
+        cerrarModalDetallePago: function() {
+            const modal = document.getElementById('modal-caja-detalle-pago');
+            if (modal) modal.classList.add('hidden');
         },
 
         conciliarPago: async function(pagoId) {
