@@ -140,6 +140,12 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.23 — 29/11/2026
+- **Corrección de Tasa TCMMV/BCV en Liquidación Vehicular (`catalogo-vehiculos.js`, `tasas-bcv.js`):**
+  - Eliminado el fallback hardcodeado `45.00` en `getTasaBcvActual()`, causado porque invocaba un método inexistente (`getTasaActual`).
+  - Conectado directamente a `TasasBCVService.getTCMMV()` (Tasa de Moneda de Mayor Valor BCV vigente conforme al Art. 30 LOCAT), con respaldo en `alcaravan_tasas_bcv_cache` y alias `getTasaActual()`.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.23`.
+
 ### Version 3.10.22 — 29/11/2026
 - **Botón y Modal "Ver" Completo en Taquilla (`js/modules/caja/taquilla.js`):**
   - Reemplazo de los botones directos de aprobar/rechazar en la fila de pagos pendientes por un botón **Ver** (con indicador visual si trae capture adjunto).

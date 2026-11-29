@@ -47,6 +47,10 @@
             return estadoActual.tcmmv || estadoActual.eur || DEFAULT_TASAS.tcmmv;
         },
 
+        getTasaActual: function() {
+            return this.getTCMMV();
+        },
+
         formatBs: function(val, decimales = 2) {
             const num = Number(val || 0);
             return num.toLocaleString('es-VE', {

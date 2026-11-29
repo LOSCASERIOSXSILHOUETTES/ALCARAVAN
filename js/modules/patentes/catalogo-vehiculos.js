@@ -557,14 +557,29 @@
         },
 
         getTasaBcvActual: function () {
-            if (global.TasasBCVService && typeof global.TasasBCVService.getTasaActual === 'function') {
-                const t = Number(global.TasasBCVService.getTasaActual());
-                if (t > 0) return t;
+            if (global.TasasBCVService) {
+                if (typeof global.TasasBCVService.getTCMMV === 'function') {
+                    const tcmmv = Number(global.TasasBCVService.getTCMMV());
+                    if (tcmmv > 0) return tcmmv;
+                }
+                if (typeof global.TasasBCVService.getTasas === 'function') {
+                    const tasas = global.TasasBCVService.getTasas() || {};
+                    const val = Number(tasas.tcmmv || tasas.eur || tasas.usd || 0);
+                    if (val > 0) return val;
+                }
             }
+            try {
+                const raw = localStorage.getItem('alcaravan_tasas_bcv_cache');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const cachedVal = Number(parsed && (parsed.tcmmv || parsed.eur || parsed.usd) || 0);
+                    if (cachedVal > 0) return cachedVal;
+                }
+            } catch (_e) {}
             if (global.HaciendaConfig && Number(global.HaciendaConfig.tasa_bcv) > 0) {
                 return Number(global.HaciendaConfig.tasa_bcv);
             }
-            return 45.00;
+            return 0;
         },
 
         getEtiquetaPeriodoVehiculo: function (mesCode) {
