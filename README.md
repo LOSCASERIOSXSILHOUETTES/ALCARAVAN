@@ -140,6 +140,12 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.24 — 29/11/2026
+- **Sincronización y Restauración de Semillas de Tarifario (`js/core/store.js`):**
+  - Marcado de `tarifasSemilla` en `hacienda_tarifas_ordenanza` con `_sync_pending: true` para garantizar que las 16 tarifas iniciales se suban a Supabase y no desaparezcan al editar una sola y ejecutarse `downloadFromSupabase()`.
+  - Auto-restauración única (`alcaravan_tarifas_synced_v1`) de las tarifas semilla faltantes en el ERP preservando las ya personalizadas.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.24`.
+
 ### Version 3.10.23 — 29/11/2026
 - **Corrección de Tasa TCMMV/BCV en Liquidación Vehicular (`catalogo-vehiculos.js`, `tasas-bcv.js`):**
   - Eliminado el fallback hardcodeado `45.00` en `getTasaBcvActual()`, causado porque invocaba un método inexistente (`getTasaActual`).

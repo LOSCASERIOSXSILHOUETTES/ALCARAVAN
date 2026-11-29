@@ -387,8 +387,8 @@
                 }
             }
 
-            // Sembrar tarifario multi-ramo parametrizable si está vacío
-            if (!this._cache['hacienda_tarifas_ordenanza'] || this._cache['hacienda_tarifas_ordenanza'].length === 0) {
+            // Sembrar tarifario multi-ramo parametrizable y asegurar sincronización a Supabase
+            {
                 const ahoraTarifa = new Date().toISOString();
                 const tarifasSemilla = [
                     { id: 'tar_veh_moto_200', ramo: 'vehiculos', codigo: 'VEH-MOTO-200', nombre: 'Motocicletas y Motonetas (General / hasta 200 C.C.)', unidad_calculo: 'tcmmv_fijo', valor: 10.00, periodicidad: 'anual', descripcion: 'Patente anual de motocicleta en TCMMV (editable según ordenanza)', activo: true },
@@ -407,10 +407,30 @@
                     { id: 'tar_esp_perm', ramo: 'espectaculos', codigo: 'ESP-PERM', nombre: 'Permiso de Espectáculo Público', unidad_calculo: 'tcmmv_fijo', valor: 5.00, periodicidad: 'unico', descripcion: 'Tasa administrativa por evento o espectáculo', activo: true },
                     { id: 'tar_tram_solv', ramo: 'tramites', codigo: 'TRAM-SOLV', nombre: 'Emisión de Solvencia Municipal', unidad_calculo: 'tcmmv_fijo', valor: 2.00, periodicidad: 'unico', descripcion: 'Tasa administrativa por solvencia (TCMMV)', activo: true },
                     { id: 'tar_tram_lic', ramo: 'tramites', codigo: 'TRAM-LIC-OTORG', nombre: 'Otorgamiento / Renovación de Licencia', unidad_calculo: 'tcmmv_fijo', valor: 5.00, periodicidad: 'anual', descripcion: 'Tasa administrativa por tramitación de licencia', activo: true }
-                ].map(t => ({ ...t, created_at: ahoraTarifa, updated_at: ahoraTarifa }));
-                this._cache['hacienda_tarifas_ordenanza'] = tarifasSemilla;
-                if (this._localStore) {
-                    try { await this._localStore.setItem('tbl_hacienda_tarifas_ordenanza', tarifasSemilla); } catch (e) {}
+                ].map(t => ({ ...t, created_at: ahoraTarifa, updated_at: ahoraTarifa, _sync_pending: true }));
+
+                const listaActual = this._cache['hacienda_tarifas_ordenanza'] || [];
+                const yaSincronizoSemilla = typeof localStorage !== 'undefined' && localStorage.getItem('alcaravan_tarifas_synced_v1') === '1';
+
+                if (listaActual.length === 0) {
+                    this._cache['hacienda_tarifas_ordenanza'] = tarifasSemilla;
+                    if (this._localStore) {
+                        try { await this._localStore.setItem('tbl_hacienda_tarifas_ordenanza', tarifasSemilla); } catch (e) {}
+                    }
+                    if (!this.isPortal() && typeof localStorage !== 'undefined') {
+                        try { localStorage.setItem('alcaravan_tarifas_synced_v1', '1'); } catch (_e) {}
+                    }
+                } else if (!this.isPortal() && !yaSincronizoSemilla) {
+                    const existentesIds = new Set(listaActual.map(item => String(item.id)));
+                    const faltantes = tarifasSemilla.filter(t => !existentesIds.has(String(t.id)));
+                    if (faltantes.length > 0) {
+                        const combinadas = [...listaActual, ...faltantes];
+                        this._cache['hacienda_tarifas_ordenanza'] = combinadas;
+                        if (this._localStore) {
+                            try { await this._localStore.setItem('tbl_hacienda_tarifas_ordenanza', combinadas); } catch (e) {}
+                        }
+                    }
+                    try { localStorage.setItem('alcaravan_tarifas_synced_v1', '1'); } catch (_e) {}
                 }
             }
 
