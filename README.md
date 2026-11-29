@@ -140,6 +140,12 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.29 — 29/11/2026
+- **Corrección de Llave Foránea Multi-Ramo en `hacienda_declaraciones` (`sql/schema_hacienda.sql`):**
+  - Diagnóstico mediante el dump de Supabase (`supabase/esquema_y_funciones_guiriri2027.sql`): la restricción `hacienda_declaraciones_patente_id_fkey` exigía que `patente_id` existiera en `hacienda_patentes`, bloqueando en PostgreSQL (error FK `23503`) la creación de deudas/liquidaciones de vehículos (`hacienda_vehiculos`), inmuebles y publicidad.
+  - Eliminada la referencia rígida a `hacienda_patentes` en `sql/schema_hacienda.sql` y emitido el `ALTER TABLE ... DROP CONSTRAINT IF EXISTS "hacienda_declaraciones_patente_id_fkey"` para ejecución en Supabase.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.29`.
+
 ### Version 3.10.28 — 29/11/2026
 - **Card Principal de Pagos y Obligaciones Pendientes (`portal-comercio.js`):**
   - Incorporada tarjeta destacada **"Pagar"** en la parte superior del tablero principal del Portal del Contribuyente (`renderAppGrid`) con el saldo total pendiente en bolívares y el desglose directo de liquidaciones vehiculares, declaraciones LOCAT y abonos parciales por pagar.

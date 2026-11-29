@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS "public"."hacienda_patentes" (
 CREATE TABLE IF NOT EXISTS "public"."hacienda_declaraciones" (
     "id" TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
     "contribuyente_id" TEXT NOT NULL REFERENCES "public"."hacienda_contribuyentes"("id") ON DELETE CASCADE,
-    "patente_id" TEXT NOT NULL REFERENCES "public"."hacienda_patentes"("id") ON DELETE CASCADE,
+    "patente_id" TEXT NOT NULL, -- ID de patente comercial, vehiculo, inmueble o publicidad
     "anio" INT NOT NULL,
     "mes" INT NOT NULL,
     "base_imponible_bs" NUMERIC(18,2) DEFAULT 0.00,
