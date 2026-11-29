@@ -140,6 +140,12 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.28 — 29/11/2026
+- **Card Principal de Pagos y Obligaciones Pendientes (`portal-comercio.js`):**
+  - Incorporada tarjeta destacada **"Pagar"** en la parte superior del tablero principal del Portal del Contribuyente (`renderAppGrid`) con el saldo total pendiente en bolívares y el desglose directo de liquidaciones vehiculares, declaraciones LOCAT y abonos parciales por pagar.
+  - Nuevo método `irAPagar()` que enlaza directamente a la pestaña de pago (`activeModule = 'empresas'`, `activeEmpresaTab = 'pagar'`), corrigiendo también el enlace desde el visor de liquidaciones vehiculares.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.28`.
+
 ### Version 3.10.27 — 29/11/2026
 - **Galería Fotográfica de Vehículos (Hasta 3 Fotos) (`store.js`, `schema_hacienda.sql`, `catalogo-vehiculos.js`, `comercial.js`, `portal-comercio.js`):**
   - Nuevo campo `fotos` (`JSONB DEFAULT '[]'::jsonb`) en `hacienda_vehiculos`, registrado en `TABLE_SCHEMAS` de `store.js` y en `sql/schema_hacienda.sql`.

@@ -1075,8 +1075,105 @@
         },
 
         renderAppGrid: function(patentes, inmuebles, vehiculos, publicidades, pagos, esSolvente, declaracionesPendientes) {
+            const totalPendienteBs = (declaracionesPendientes || []).reduce((acc, d) => {
+                const saldo = d.saldo_pendiente_bs != null ? Number(d.saldo_pendiente_bs) : Number(d.impuesto_determinado_bs || 0);
+                return acc + saldo;
+            }, 0);
+
+            const formatPeriodoPendiente = (d) => {
+                const m = Number(d.mes);
+                if (m === 100) return `Anualidad ${d.anio}`;
+                if (m >= 101 && m <= 104) return `Trimestre ${['I', 'II', 'III', 'IV'][m - 101]} (${d.anio})`;
+                const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+                return `${meses[m - 1] || ('Mes ' + m)} ${d.anio}`;
+            };
+
+            const itemsPendientesHtml = (declaracionesPendientes || []).slice(0, 4).map(d => {
+                const veh = (vehiculos || []).find(v => String(v.id) === String(d.patente_id));
+                const pat = (patentes || []).find(p => String(p.id) === String(d.patente_id));
+                const esVeh = Boolean(veh) || String(d.id || '').startsWith('dec_veh_');
+                const tituloItem = esVeh
+                    ? `Vehículo ${veh ? veh.placa : ''}`
+                    : (pat ? `Patente ${pat.numero_patente || 'Comercial'}` : 'Declaración / Liquidación');
+                const saldo = d.saldo_pendiente_bs != null ? Number(d.saldo_pendiente_bs) : Number(d.impuesto_determinado_bs || 0);
+                const esAbono = d.estado === 'abono_parcial';
+                return `
+                    <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-black/35 border border-white/[0.07]">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-xl ${esVeh ? 'bg-emerald-500/15 text-emerald-400' : 'bg-sky-500/15 text-sky-400'} flex items-center justify-center text-xs shrink-0">
+                                <i class="fas ${esVeh ? 'fa-car' : 'fa-file-invoice-dollar'}"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-semibold text-white truncate">${tituloItem}</div>
+                                <div class="text-[10px] text-neutral-400 font-mono truncate">
+                                    ${formatPeriodoPendiente(d)}
+                                    ${esAbono ? ' · <span class="text-sky-300">Abono parcial</span>' : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-xs font-mono font-bold text-amber-300">Bs. ${saldo.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
             return `
                 <div class="space-y-6">
+                    <!-- Card Principal: Pagar y Tributos Pendientes -->
+                    <div onclick="window.PortalComercio.irAPagar()"
+                         class="p-6 sm:p-8 rounded-3xl ${esSolvente
+                            ? 'bg-gradient-to-br from-emerald-500/[0.12] via-[#121417] to-[#111114] border border-emerald-500/30 hover:border-emerald-400/50 hover:shadow-[0_0_40px_rgba(16,185,129,0.14)]'
+                            : 'bg-gradient-to-br from-amber-500/[0.14] via-[#151312] to-rose-500/[0.08] border border-amber-500/35 hover:border-amber-400/60 hover:shadow-[0_0_40px_rgba(245,158,11,0.18)]'} transition duration-300 cursor-pointer shadow-2xl group">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                            <div class="space-y-3 lg:max-w-md">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 rounded-2xl ${esSolvente ? 'bg-emerald-500/20 border-emerald-500/35 text-emerald-400' : 'bg-amber-500/20 border-amber-500/35 text-amber-300'} border flex items-center justify-center text-xl shadow-sm">
+                                        <i class="fas ${esSolvente ? 'fa-check-double' : 'fa-wallet'}"></i>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <h3 class="text-lg font-bold text-white tracking-tight">Pagar</h3>
+                                            <span class="text-[10px] font-mono px-2.5 py-0.5 rounded-full font-semibold border ${esSolvente ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/20 text-amber-200 border-amber-500/35'}">
+                                                ${esSolvente ? 'Al día' : `${declaracionesPendientes.length} pendiente(s)`}
+                                            </span>
+                                        </div>
+                                        <p class="text-xs text-neutral-400">
+                                            ${esSolvente
+                                                ? 'No tienes liquidaciones ni declaraciones pendientes por pagar.'
+                                                : 'Liquidaciones vehiculares, declaraciones LOCAT y saldos pendientes listos para reportar pago.'}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="pt-1 flex items-baseline gap-3">
+                                    <span class="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">Total Pendiente:</span>
+                                    <span class="text-2xl font-mono font-extrabold ${esSolvente ? 'text-emerald-400' : 'text-amber-300'}">
+                                        Bs. ${totalPendienteBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                                    </span>
+                                </div>
+
+                                <div>
+                                    <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold transition ${esSolvente ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/30 group-hover:bg-emerald-500/30' : 'bg-white text-black shadow-lg group-hover:bg-neutral-200'}">
+                                        <span>${esSolvente ? 'Ver Estado de Pagos' : 'Ir a Pagar / Reportar Pago'}</span>
+                                        <i class="fas fa-arrow-right text-[10px] group-hover:translate-x-1 transition"></i>
+                                    </span>
+                                </div>
+                            </div>
+
+                            ${!esSolvente ? `
+                                <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    ${itemsPendientesHtml}
+                                    ${declaracionesPendientes.length > 4 ? `
+                                        <div class="sm:col-span-2 text-center text-[11px] font-mono text-amber-300/80 pt-1">
+                                            + ${declaracionesPendientes.length - 4} obligación(es) adicional(es) por pagar...
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-medium uppercase tracking-wider text-neutral-500">Suite de Tributos Municipales</span>
                         <span class="text-xs text-neutral-600">Selecciona un área para gestionar</span>
@@ -2368,6 +2465,13 @@
 
         cambiarEmpresaTab: function(tab) {
             activeEmpresaTab = tab;
+            const container = document.getElementById('portal-main-content');
+            if (container) this.render(container);
+        },
+
+        irAPagar: function() {
+            activeModule = 'empresas';
+            activeEmpresaTab = 'pagar';
             const container = document.getElementById('portal-main-content');
             if (container) this.render(container);
         },
@@ -4167,7 +4271,7 @@
                 if (puedeAgregarTrimestre) {
                     this.abrirModalLiquidarVehiculo(vehId);
                 } else if (tienePendiente) {
-                    this.navegarModulo('pagos');
+                    this.irAPagar();
                 }
             }
         },
