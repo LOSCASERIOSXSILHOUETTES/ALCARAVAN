@@ -744,8 +744,8 @@
                 <div id="modal-popup-oficial" class="fixed inset-0 z-50 bg-black bg-opacity-75 hidden flex items-center justify-center p-4">
                     <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-5 text-center relative animate-fade-in">
                         <button onclick="window.PortalComercio.cerrarPopupOficial(false)" 
-                                class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center z-10 transition">
-                            <i class="fas fa-times text-sm"></i>
+                                class="absolute top-3 right-3 w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 flex items-center justify-center z-10 transition border border-slate-200 shadow-sm" title="Cerrar">
+                            <i class="fas fa-times text-base"></i>
                         </button>
 
                         ${tieneImagen ? `
@@ -793,9 +793,14 @@
                                     <span>Más Información / Enlace Oficial</span>
                                 </a>
                             ` : '')}
+                            <button onclick="window.PortalComercio.cerrarPopupOficial(false)"
+                                    class="w-full py-3.5 px-6 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition shadow-md flex items-center justify-center gap-2">
+                                <i class="fas fa-times-circle"></i>
+                                <span>Cerrar Anuncio</span>
+                            </button>
                             <button onclick="window.PortalComercio.cerrarPopupOficial(true)"
-                                    class="text-[11px] text-slate-500 hover:text-slate-800 transition block mx-auto font-medium">
-                                Entendido, no volver a mostrar hoy
+                                    class="text-xs text-slate-500 hover:text-slate-800 transition block mx-auto font-medium pt-1">
+                                No volver a mostrar hoy
                             </button>
                         </div>
                     </div>

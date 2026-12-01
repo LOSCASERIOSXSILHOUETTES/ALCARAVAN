@@ -140,6 +140,11 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.36 — 01/12/2026
+- **Botón Principal de Cierre en Popup Oficial (`portal-comercio.js`):**
+  - Agregado botón ancho de alto contraste **Cerrar Anuncio** en `#modal-popup-oficial` y ampliado el botón superior de cierre (`w-10 h-10`) para facilitar el cierre en móviles y escritorio.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.36`.
+
 ### Version 3.10.35 — 01/12/2026
 - **Corrección Visual del Popup Oficial y Eliminación de Glass (`portal-comercio.js`):**
   - Corregido el fondo transparente y contraste del modal `#modal-popup-oficial`: reemplazada clase incompatible `bg-[#141418]` por tarjeta blanca sólida (`bg-white border-slate-200`) y texto oscuro legible acorde al tema claro de `index.html`, usando `object-contain` para no recortar imágenes.
