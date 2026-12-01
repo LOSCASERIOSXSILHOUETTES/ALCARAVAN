@@ -140,6 +140,12 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.30 — 01/12/2026
+- **Corrección de Registro de Comercios en Portal Público (`portal-comercio.js`):**
+  - Eliminada la selección de Actividad Económica / Patente LOCAT (`ins-actividad`) y la auto-creación de `hacienda_patentes` durante el auto-registro en `index.html`: ahora el comercio solo registra sus datos fiscales/contacto y queda en espera de que el funcionario le asigne su patente oficial desde `admin.html`.
+  - Desacoplado el montaje del modal `#modal-inscripcion-comercio` mediante `ensureModalInscripcion()` en `document.body`, evitando que los re-renders reactivos por eventos `hacienda-db-updated` o `tasas-bcv-updated` cierren el modal de registro o borren los campos mientras el usuario escribe.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.30`.
+
 ### Version 3.10.29 — 29/11/2026
 - **Corrección de Llave Foránea Multi-Ramo en `hacienda_declaraciones` (`sql/schema_hacienda.sql`):**
   - Diagnóstico mediante el dump de Supabase (`supabase/esquema_y_funciones_guiriri2027.sql`): la restricción `hacienda_declaraciones_patente_id_fkey` exigía que `patente_id` existiera en `hacienda_patentes`, bloqueando en PostgreSQL (error FK `23503`) la creación de deudas/liquidaciones de vehículos (`hacienda_vehiculos`), inmuebles y publicidad.

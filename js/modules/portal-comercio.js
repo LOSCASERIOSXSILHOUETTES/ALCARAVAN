@@ -968,7 +968,6 @@
                     </div>
                 </div>
 
-                ${this.renderModalInscripcion()}
                 ${this.renderModalRecuperarClave()}
                 ${this.renderModalPrimerIngreso()}
                 ${this.renderModalArticulado()}
@@ -1069,8 +1068,6 @@
                     ${activeModule === 'tasas' ? this.renderModuloTasas(declaraciones, pagos) : ''}
                     ${activeModule === 'cuentas' ? this.renderModuloCuentas(cuentas) : ''}
                 </div>
-
-                ${this.renderModalInscripcion()}
             `;
         },
 
@@ -3108,7 +3105,17 @@
             this.cambiarEmpresaTab('historial');
         },
 
+        ensureModalInscripcion: function() {
+            if (!document.getElementById('modal-inscripcion-comercio')) {
+                const wrapper = document.createElement('div');
+                wrapper.id = 'modal-inscripcion-root';
+                wrapper.innerHTML = this.renderModalInscripcion();
+                document.body.appendChild(wrapper);
+            }
+        },
+
         abrirModalInscripcion: function(rifInicial) {
+            this.ensureModalInscripcion();
             const modal = document.getElementById('modal-inscripcion-comercio');
             if (modal) {
                 modal.classList.remove('hidden');
@@ -3137,7 +3144,6 @@
             const rifHelper = global.HaciendaRIF;
             const parsed = rifHelper ? rifHelper.parse((tipo ? (tipo + '-') : '') + rawNum) : { tipo, numero: rawNum.replace(/\D/g, ''), full: tipo + '-' + rawNum.replace(/\D/g, '') };
             const razon = document.getElementById('ins-razon').value.trim();
-            const codigoActividad = document.getElementById('ins-actividad').value;
 
             // Sanitizar Teléfono a solo dígitos numéricos
             const rawTel = document.getElementById('ins-telefono')?.value || '';
@@ -3195,35 +3201,14 @@
 
             await store.set('hacienda_contribuyentes', nuevoContribuyente);
 
-            const catalogo = global.CatalogoLocat ? global.CatalogoLocat.getAll() : [];
-            const actInfo = catalogo.find(a => a.codigo === codigoActividad) || { alicuota: 0.01, minimo_tcmmv: 0.30, nombre: 'Actividades Comerciales' };
-
-            const nuevaPatente = {
-                id: Date.now() + 1,
-                numero_patente: 'PAT-' + new Date().getFullYear() + '-' + String(Date.now()).slice(-4),
-                contribuyente_id: contribuyenteId,
-                tipo: 'comercial',
-                codigo_locat: codigoActividad,
-                descripcion_actividad: actInfo.nombre,
-                alicuota: actInfo.alicuota,
-                minimo_tributable_tcmmv: actInfo.minimo_tcmmv,
-                estado: 'activa',
-                fecha_emision: new Date().toISOString().split('T')[0],
-                fecha_vencimiento: new Date().getFullYear() + '-12-31'
-            };
-
-            await store.set('hacienda_patentes', nuevaPatente);
-
             this.cerrarModalInscripcion();
             this.seleccionarRif(rifCompleto);
         },
 
         renderModalInscripcion: function() {
-            const catalogo = global.CatalogoLocat ? global.CatalogoLocat.getAll() : [];
-
             return `
                 <div id="modal-inscripcion-comercio" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
-                    <div class="bg-[#121214] border border-white/10 rounded-3xl w-full max-w-lg shadow-2xl p-6 sm:p-8 space-y-6">
+                    <div class="bg-[#121214] border border-white/10 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-6">
                         <div class="flex items-center justify-between border-b border-white/5 pb-4">
                             <div class="space-y-0.5">
                                 <h3 class="text-base font-semibold text-white">Inscripción en el Padrón Comercial</h3>
@@ -3259,15 +3244,6 @@
                             <div>
                                 <label class="text-[11px] font-medium text-neutral-400 uppercase block mb-1">Razón Social (Nombre Legal)</label>
                                 <input type="text" id="ins-razon" placeholder="Ej: INVERSIONES GUIRIRI C.A." class="w-full bg-[#18181b] border border-white/10 text-white rounded-xl px-3 py-2.5 outline-none focus:border-white/30">
-                            </div>
-
-                            <div>
-                                <label class="text-[11px] font-medium text-neutral-400 uppercase block mb-1">Actividad Económica (LOCAT)</label>
-                                <select id="ins-actividad" class="w-full bg-[#18181b] border border-white/10 text-white rounded-xl px-3 py-2.5 outline-none focus:border-white/30">
-                                    ${catalogo.map(item => `
-                                        <option value="${item.codigo}">[${item.codigo}] ${item.nombre} — ${(item.alicuota * 100).toFixed(2)}%</option>
-                                    `).join('')}
-                                </select>
                             </div>
 
                             <div class="grid grid-cols-2 gap-3">
