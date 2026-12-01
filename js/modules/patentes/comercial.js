@@ -508,14 +508,23 @@
                             ${Number(p.minimo_tributable_tcmmv || 0).toFixed(2)} TCMMV
                         </td>
                         <td class="py-3 px-4">
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.estado === 'activa' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-slate-700 text-slate-300'}">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.estado === 'activa' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : (p.estado === 'revocada' || p.estado === 'anulada' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20')}">
                                 ${(p.estado || 'activa').toUpperCase()}
                             </span>
                         </td>
-                        <td class="py-3 px-4 text-right space-x-2">
-                            <button onclick="window.PatentesModule.declararMesRapido(${p.id})" class="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-semibold transition" title="Declarar Ingresos">
-                                <i class="fas fa-file-invoice-dollar"></i> Declarar
-                            </button>
+                        <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                            ${(p.estado || 'activa') === 'activa' ? `
+                                <button onclick="window.PatentesModule.declararMesRapido('${p.id}')" class="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-semibold transition" title="Declarar Ingresos">
+                                    <i class="fas fa-file-invoice-dollar"></i> Declarar
+                                </button>
+                                <button onclick="window.PatentesModule.cambiarEstadoPatente('${p.id}', 'revocada')" class="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-[11px] font-semibold transition" title="Revocar Licencia">
+                                    <i class="fas fa-ban"></i> Revocar
+                                </button>
+                            ` : `
+                                <button onclick="window.PatentesModule.cambiarEstadoPatente('${p.id}', 'activa')" class="px-2.5 py-1 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 rounded-lg text-[11px] font-semibold transition" title="Reactivar Licencia">
+                                    <i class="fas fa-rotate-left"></i> Reactivar
+                                </button>
+                            `}
                         </td>
                     </tr>
                 `;
@@ -2152,6 +2161,44 @@
                         global.DeclaracionesModule.abrirModalDeclaracion(patenteId);
                     }
                 }, 100);
+            }
+        },
+
+        cambiarEstadoPatente: async function(patenteId, nuevoEstado) {
+            const store = global.HaciendaStore;
+            if (!store) return;
+
+            const patentes = store.get('hacienda_patentes') || [];
+            const patente = patentes.find(p => String(p.id) === String(patenteId));
+            if (!patente) return;
+
+            const esRevocar = nuevoEstado === 'revocada';
+            if (typeof Swal !== 'undefined') {
+                const res = await Swal.fire({
+                    icon: esRevocar ? 'warning' : 'question',
+                    title: esRevocar ? 'Revocar Licencia Comercial' : 'Reactivar Licencia Comercial',
+                    text: esRevocar
+                        ? `¿Seguro que deseas revocar la patente ${patente.numero_patente || ''}? El contribuyente no podrá autoliquidar con ella mientras esté revocada.`
+                        : `¿Deseas reactivar la patente ${patente.numero_patente || ''}?`,
+                    showCancelButton: true,
+                    confirmButtonText: esRevocar ? 'Sí, Revocar' : 'Sí, Reactivar',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: esRevocar ? '#e11d48' : '#0284c7'
+                });
+                if (!res.isConfirmed) return;
+            }
+
+            const actualizada = { ...patente, estado: nuevoEstado };
+            await store.set('hacienda_patentes', actualizada);
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'success',
+                    title: esRevocar ? 'Licencia Revocada' : 'Licencia Reactivada',
+                    text: `La patente ${patente.numero_patente || ''} pasó a estado ${nuevoEstado.toUpperCase()}.`,
+                    timer: 1800,
+                    showConfirmButton: false
+                });
             }
         }
     };

@@ -984,7 +984,7 @@
             const tasaMmavActual = getTasaMMAV();
 
             // Datos del contribuyente
-            const patentes = (store.get('hacienda_patentes') || []).filter(p => String(p.contribuyente_id) === String(c.id));
+            const patentes = (store.get('hacienda_patentes') || []).filter(p => String(p.contribuyente_id) === String(c.id) && p.estado !== 'anulada' && p.estado !== 'suspendida' && p.estado !== 'revocada');
             const declaraciones = (store.get('hacienda_declaraciones') || []).filter(d => String(d.contribuyente_id) === String(c.id));
             const declaracionesPendientes = declaraciones.filter(d => d.estado !== 'pagada');
             const totalDeudaBs = declaracionesPendientes.reduce((acc, d) => {
@@ -1367,9 +1367,9 @@
         renderContenidoEmpresa: function(tab, c, patenteActiva, alicuota, minimoTcmmv, minimoBs, declaraciones, declaracionesPendientes, totalDeudaBs, esSolvente, pagos, cuentas) {
             const catalogo = global.CatalogoLocat ? global.CatalogoLocat.getAll() : [];
             const misPatentes = (global.HaciendaStore ? global.HaciendaStore.get('hacienda_patentes') : [])
-                .filter(p => String(p.contribuyente_id) === String(c.id) && p.estado !== 'anulada' && p.estado !== 'suspendida');
-            const pOficial = misPatentes[0] || patenteActiva;
-            const tienePatente = misPatentes.length > 0 || (!!pOficial && !!pOficial.codigo_locat);
+                .filter(p => String(p.contribuyente_id) === String(c.id) && p.estado !== 'anulada' && p.estado !== 'suspendida' && p.estado !== 'revocada');
+            const pOficial = misPatentes[0] || null;
+            const tienePatente = misPatentes.length > 0 && !!pOficial.codigo_locat;
 
             const codPatente = pOficial ? (pOficial.codigo_locat || '') : '';
             const actividadSeleccionada = catalogo.find(item => item.codigo === codPatente) || (pOficial ? { codigo: pOficial.codigo_locat, alicuota: pOficial.alicuota, minimo_tcmmv: pOficial.minimo_tributable_tcmmv || 0.30, nombre: pOficial.descripcion_actividad } : null);
@@ -2931,7 +2931,7 @@
                 return;
             }
 
-            const patentes = (store.get('hacienda_patentes') || []).filter(p => String(p.contribuyente_id) === String(activeContribuyente.id) && p.estado !== 'anulada' && p.estado !== 'suspendida');
+            const patentes = (store.get('hacienda_patentes') || []).filter(p => String(p.contribuyente_id) === String(activeContribuyente.id) && p.estado !== 'anulada' && p.estado !== 'suspendida' && p.estado !== 'revocada');
             let p = (patenteIdFromSelect ? patentes.find(pat => String(pat.id) === String(patenteIdFromSelect)) : null) || patentes[0] || null;
             if (!p) {
                 if (typeof Swal !== 'undefined') {

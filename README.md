@@ -140,6 +140,12 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.32 — 01/12/2026
+- **Revocación y Reactivación de Licencias Comerciales (`comercial.js`, `portal-comercio.js`):**
+  - Agregada acción **Revocar** (estado `'revocada'`) y **Reactivar** (estado `'activa'`) sin eliminar el registro en la tabla de Patentes Comerciales de `admin.html` (`PatentesModule.cambiarEstadoPatente`), persistiendo a 0ms en LocalForage + Supabase Bi-Sync.
+  - Actualizado el filtro de patentes activas en `portal-comercio.js` para excluir `'revocada'` y eliminar el fallback inseguro, bloqueando autoliquidaciones cuando una licencia sea revocada.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.32`.
+
 ### Version 3.10.31 — 01/12/2026
 - **Motor Incremental `updated_at` (estilo SACCFAG V3) y Pull Inicial en Admin (`store.js`, `realtime-sync.js`, `admin.html`):**
   - Activado `HaciendaStore.pullAll()` en segundo plano (0ms no bloqueante) al autenticar en `admin.html`, asegurando la descarga de contribuyentes y registros existentes desde Supabase al abrir el ERP.
