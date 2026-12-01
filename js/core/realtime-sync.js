@@ -7,7 +7,7 @@
 
     let channel = null;
     let debounceTimer = null;
-    const pendingTables = new Set();
+    const pendingTables = new Map();
 
     const SYNCABLE_TABLES = new Set([
         'hacienda_contribuyentes',
@@ -39,7 +39,7 @@
         );
     }
 
-    function queueTableRefresh(table) {
+    function queueTableRefresh(table, forceFull) {
         if (!table || !SYNCABLE_TABLES.has(table)) return;
 
         // En el portal público, bloquear recargas masivas de tablas privadas/administrativas
@@ -59,31 +59,32 @@
             }
         }
 
-        pendingTables.add(table);
+        const prevForce = pendingTables.get(table) || false;
+        pendingTables.set(table, prevForce || Boolean(forceFull));
 
         // Tablas interconectadas que deben refrescar juntas
         if (table === 'hacienda_pagos') {
-            pendingTables.add('hacienda_declaraciones');
-            pendingTables.add('hacienda_solvencias');
+            if (!pendingTables.has('hacienda_declaraciones')) pendingTables.set('hacienda_declaraciones', false);
+            if (!pendingTables.has('hacienda_solvencias')) pendingTables.set('hacienda_solvencias', false);
         }
         if (table === 'hacienda_declaraciones') {
-            pendingTables.add('hacienda_pagos');
-            pendingTables.add('hacienda_solvencias');
+            if (!pendingTables.has('hacienda_pagos')) pendingTables.set('hacienda_pagos', false);
+            if (!pendingTables.has('hacienda_solvencias')) pendingTables.set('hacienda_solvencias', false);
         }
         if (table === 'hacienda_conciliacion_desglose') {
-            pendingTables.add('hacienda_conciliacion');
-            pendingTables.add('hacienda_pagos');
+            if (!pendingTables.has('hacienda_conciliacion')) pendingTables.set('hacienda_conciliacion', false);
+            if (!pendingTables.has('hacienda_pagos')) pendingTables.set('hacienda_pagos', false);
         }
 
         if (debounceTimer) clearTimeout(debounceTimer);
         debounceTimer = setTimeout(async () => {
-            const tablesToFetch = Array.from(pendingTables);
+            const tablesToFetch = Array.from(pendingTables.entries());
             pendingTables.clear();
 
-            for (const tbl of tablesToFetch) {
+            for (const [tbl, isFull] of tablesToFetch) {
                 if (global.HaciendaStore && typeof global.HaciendaStore.downloadFreshFromSupabase === 'function') {
                     try {
-                        await global.HaciendaStore.downloadFreshFromSupabase(tbl);
+                        await global.HaciendaStore.downloadFreshFromSupabase(tbl, isFull ? { forceFull: true } : undefined);
                     } catch (e) {
                         console.warn(`[Hacienda Realtime] Error descargando ${tbl}:`, e);
                     }
@@ -110,7 +111,7 @@
                     const payload = msg && msg.payload;
                     if (payload && payload.table) {
                         console.log(`[Hacienda Realtime Broadcast] Recibido ${payload.action || 'MUTATION'} en ${payload.table}`);
-                        queueTableRefresh(payload.table);
+                        queueTableRefresh(payload.table, payload.action === 'DELETE');
                     }
                 }
             )
@@ -123,7 +124,7 @@
                     if (!SYNCABLE_TABLES.has(table)) return;
 
                     console.log(`[Hacienda Realtime] Evento recibido: ${payload.eventType} en ${table}`);
-                    queueTableRefresh(table);
+                    queueTableRefresh(table, payload.eventType === 'DELETE');
                 }
             )
             .subscribe((status) => {
@@ -153,7 +154,7 @@
      * Emite un broadcast rápido a los otros dispositivos suscritos
      */
     function broadcastMutation(table, action, record) {
-        if (!channel || typeof channel.send !== 'function') return;
+        if (!channel || channel.state !== 'joined' || typeof channel.send !== 'function') return;
         try {
             channel.send({
                 type: 'broadcast',

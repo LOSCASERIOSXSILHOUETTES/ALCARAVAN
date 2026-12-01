@@ -140,6 +140,13 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.31 — 01/12/2026
+- **Motor Incremental `updated_at` (estilo SACCFAG V3) y Pull Inicial en Admin (`store.js`, `realtime-sync.js`, `admin.html`):**
+  - Activado `HaciendaStore.pullAll()` en segundo plano (0ms no bloqueante) al autenticar en `admin.html`, asegurando la descarga de contribuyentes y registros existentes desde Supabase al abrir el ERP.
+  - Implementado sistema de *watermarks* incrementales por `updated_at` (`_alcaravan_sync_watermarks`) en `downloadFreshFromSupabase()` con merge incremental por ID, fallback automático a descarga completa ante error o eventos `DELETE`, y lotes paralelos de 5 tablas en `pullAll()`.
+  - Validado `channel.state === 'joined'` en `broadcastMutation()` (`realtime-sync.js`) para evitar el warning de fallback REST en Supabase Realtime.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.31`.
+
 ### Version 3.10.30 — 01/12/2026
 - **Corrección de Registro de Comercios en Portal Público (`portal-comercio.js`):**
   - Eliminada la selección de Actividad Económica / Patente LOCAT (`ins-actividad`) y la auto-creación de `hacienda_patentes` durante el auto-registro en `index.html`: ahora el comercio solo registra sus datos fiscales/contacto y queda en espera de que el funcionario le asigne su patente oficial desde `admin.html`.

@@ -488,6 +488,12 @@
                     // Seleccionar primera pestaña disponible con permiso
                     const tabInicial = this.obtenerPrimeraPestanaPermitida();
                     this.switchTab(tabInicial);
+
+                    // Sincronización inicial en segundo plano (0ms no bloqueante) desde Supabase
+                    if (!this._initialPullDone && window.HaciendaStore && typeof window.HaciendaStore.pullAll === 'function') {
+                        this._initialPullDone = true;
+                        window.HaciendaStore.pullAll().catch(() => {});
+                    }
                 }
             },
 

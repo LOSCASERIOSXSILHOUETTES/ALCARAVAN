@@ -13,6 +13,7 @@
     "use strict";
 
     const DB_NAME = "hacienda_municipal_sgb_db";
+    const WATERMARKS_KEY = "_alcaravan_sync_watermarks";
     const TABLES = [
         'hacienda_contribuyentes',
         'hacienda_patentes',
@@ -720,8 +721,55 @@
             );
         },
 
-        // Descarga fresca paginada (1000 en 1000) con fusión de pendientes
-        downloadFreshFromSupabase: async function(table) {
+        // Helpers de Watermark Incremental (estilo SACCFAG V3 por updated_at)
+        _getRecordId: function(table, rec) {
+            if (!rec) return null;
+            const pkCol = (table === 'user_profiles') ? 'user_id' : 'id';
+            const val = rec[pkCol] !== undefined && rec[pkCol] !== null ? rec[pkCol] : rec.id;
+            return val !== undefined && val !== null ? String(val) : null;
+        },
+
+        _loadWatermarks: async function() {
+            if (this._watermarksCache) return this._watermarksCache;
+            let wm = {};
+            if (this._localStore) {
+                try {
+                    wm = (await this._localStore.getItem(WATERMARKS_KEY)) || {};
+                } catch (_e) {
+                    wm = {};
+                }
+            }
+            this._watermarksCache = (wm && typeof wm === 'object') ? wm : {};
+            return this._watermarksCache;
+        },
+
+        _saveWatermark: async function(table, maxTs) {
+            if (!maxTs || !table) return;
+            const wm = await this._loadWatermarks();
+            if (!wm[table] || maxTs > wm[table]) {
+                wm[table] = maxTs;
+                if (this._localStore) {
+                    try {
+                        await this._localStore.setItem(WATERMARKS_KEY, wm);
+                    } catch (_e) {}
+                }
+            }
+        },
+
+        _getMaxTimestamp: function(rows, field) {
+            const f = field || 'updated_at';
+            let maxTs = null;
+            for (const r of rows) {
+                const val = r && r[f];
+                if (typeof val === 'string' && (!maxTs || val > maxTs)) {
+                    maxTs = val;
+                }
+            }
+            return maxTs;
+        },
+
+        // Descarga fresca incremental por updated_at (estilo SACCFAG V3) con fallback completo paginado
+        downloadFreshFromSupabase: async function(table, options) {
             if (!global.supabaseClient || !navigator.onLine) return;
             // En el portal público, bloquear descargas masivas de tablas privadas/administrativas
             if (this.isPortal()) {
@@ -731,6 +779,13 @@
                 }
             }
             try {
+                const opts = options || {};
+                const wm = await this._loadWatermarks();
+                const hasUpdatedAt = Array.isArray(TABLE_SCHEMAS[table]) && TABLE_SCHEMAS[table].includes('updated_at');
+                const forceFull = Boolean(opts.forceFull) || !hasUpdatedAt;
+                const lastWatermark = !forceFull ? wm[table] : null;
+                let isIncremental = Boolean(lastWatermark);
+
                 const PAGE_SIZE = 1000;
                 let allRemote = [];
                 let page = 0;
@@ -739,8 +794,16 @@
                 while (keepFetching) {
                     const from = page * PAGE_SIZE;
                     const to = (page + 1) * PAGE_SIZE - 1;
-                    const { data, error } = await global.supabaseClient.from(table).select('*').range(from, to);
+                    let query = global.supabaseClient.from(table).select('*');
+                    if (isIncremental) {
+                        query = query.gt('updated_at', lastWatermark).order('updated_at', { ascending: true });
+                    }
+                    const { data, error } = await query.range(from, to);
                     if (error) {
+                        if (isIncremental) {
+                            console.warn(`[HaciendaStore] Fallback a descarga completa en ${table}:`, error.message);
+                            return this.downloadFreshFromSupabase(table, { forceFull: true });
+                        }
                         console.warn(`[HaciendaStore] Error en página ${page} de ${table}:`, error.message);
                         break;
                     }
@@ -756,24 +819,60 @@
                     }
                 }
 
+                if (isIncremental) {
+                    if (allRemote.length === 0) return;
+
+                    const localList = this._cache[table] || [];
+                    const nextList = localList.slice();
+                    const indexById = new Map();
+                    for (let i = 0; i < nextList.length; i++) {
+                        const k = this._getRecordId(table, nextList[i]);
+                        if (k) indexById.set(k, i);
+                    }
+
+                    for (const rem of allRemote) {
+                        const remKey = this._getRecordId(table, rem);
+                        if (remKey && indexById.has(remKey)) {
+                            const idx = indexById.get(remKey);
+                            if (!nextList[idx]._sync_pending) {
+                                nextList[idx] = rem;
+                            }
+                        } else {
+                            if (remKey) indexById.set(remKey, nextList.length);
+                            nextList.unshift(rem);
+                        }
+                    }
+
+                    this._cache[table] = nextList;
+                    if (this._localStore) {
+                        await this._localStore.setItem(`tbl_${table}`, nextList);
+                    }
+                    const maxTs = this._getMaxTimestamp(allRemote, 'updated_at');
+                    if (maxTs) await this._saveWatermark(table, maxTs);
+
+                    this.notify(table, 'incremental_refresh', { count: allRemote.length });
+                    return;
+                }
+
                 if (Array.isArray(allRemote)) {
                     const localList = this._cache[table] || [];
                     const pendingMap = new Map();
                     for (const item of localList) {
-                        if (item._sync_pending && item.id) {
-                            pendingMap.set(String(item.id), item);
+                        if (item._sync_pending) {
+                            const k = this._getRecordId(table, item);
+                            if (k) pendingMap.set(k, item);
                         }
                     }
 
                     // Mergear respetando cambios locales pendientes
                     const merged = allRemote.map(rem => {
-                        const remId = String(rem.id);
-                        return pendingMap.has(remId) ? pendingMap.get(remId) : rem;
+                        const remId = this._getRecordId(table, rem);
+                        return (remId && pendingMap.has(remId)) ? pendingMap.get(remId) : rem;
                     });
 
                     // Añadir pendientes que no existen aún en remoto
                     for (const [pendId, pendItem] of pendingMap.entries()) {
-                        if (!merged.some(m => String(m.id) === pendId)) {
+                        if (!merged.some(m => this._getRecordId(table, m) === pendId)) {
                             merged.unshift(pendItem);
                         }
                     }
@@ -781,6 +880,18 @@
                     this._cache[table] = merged;
                     if (this._localStore) {
                         await this._localStore.setItem(`tbl_${table}`, merged);
+                    }
+
+                    if (hasUpdatedAt) {
+                        const maxTs = this._getMaxTimestamp(allRemote, 'updated_at') || new Date().toISOString();
+                        if (opts.forceFull) {
+                            wm[table] = maxTs;
+                            if (this._localStore) {
+                                await this._localStore.setItem(WATERMARKS_KEY, wm).catch(() => {});
+                            }
+                        } else {
+                            await this._saveWatermark(table, maxTs);
+                        }
                     }
 
                     this.notify(table, 'refresh', { count: merged.length });
@@ -861,11 +972,13 @@
             return null;
         },
 
-        // Descargar todas las tablas en paralelo
-        pullAll: async function() {
+        // Descargar todas las tablas en lotes paralelos (sin bloquear UI)
+        pullAll: async function(options) {
             if (!global.supabaseClient || !navigator.onLine) return;
-            for (const table of TABLES) {
-                await this.downloadFreshFromSupabase(table);
+            const CHUNK_SIZE = 5;
+            for (let i = 0; i < TABLES.length; i += CHUNK_SIZE) {
+                const chunk = TABLES.slice(i, i + CHUNK_SIZE);
+                await Promise.allSettled(chunk.map(t => this.downloadFreshFromSupabase(t, options)));
             }
         },
 
