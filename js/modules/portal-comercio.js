@@ -415,11 +415,11 @@
                     <!-- Controles Flechas -->
                     ${slides.length > 1 ? `
                         <button onclick="window.PortalComercio.moveSlide(-1)" 
-                                class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition backdrop-blur-sm border border-white/10 z-20">
+                                class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition border border-white/10 z-20">
                             <i class="fas fa-chevron-left text-xs"></i>
                         </button>
                         <button onclick="window.PortalComercio.moveSlide(1)" 
-                                class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition backdrop-blur-sm border border-white/10 z-20">
+                                class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition border border-white/10 z-20">
                             <i class="fas fa-chevron-right text-xs"></i>
                         </button>
                     ` : ''}
@@ -540,7 +540,7 @@
 
         renderModalArticulado: function() {
             return `
-                <div id="modal-articulado-ordenanza" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+                <div id="modal-articulado-ordenanza" class="fixed inset-0 z-50 bg-black bg-opacity-75 hidden flex items-center justify-center p-4">
                     <div class="bg-[#141418] border border-white/10 rounded-3xl w-full max-w-2xl p-6 sm:p-8 shadow-2xl space-y-6 text-left relative overflow-hidden">
                         <div class="flex items-start justify-between border-b border-white/10 pb-4">
                             <div>
@@ -741,60 +741,60 @@
             const tieneImagen = !!popup.imagen_url;
 
             return `
-                <div id="modal-popup-oficial" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4">
-                    <div class="bg-[#141418] border border-white/10 rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-2xl space-y-5 text-center relative overflow-hidden animate-fade-in">
+                <div id="modal-popup-oficial" class="fixed inset-0 z-50 bg-black bg-opacity-75 hidden flex items-center justify-center p-4">
+                    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-5 text-center relative animate-fade-in">
                         <button onclick="window.PortalComercio.cerrarPopupOficial(false)" 
-                                class="absolute top-4 right-4 text-neutral-400 hover:text-white p-2 z-10 transition">
+                                class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center z-10 transition">
                             <i class="fas fa-times text-sm"></i>
                         </button>
 
                         ${tieneImagen ? `
-                            <div class="rounded-2xl overflow-hidden border border-white/10 max-h-56 w-full bg-black/40">
-                                <img src="${popup.imagen_url}" alt="Comunicado" class="w-full h-full object-cover">
+                            <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center">
+                                <img src="${popup.imagen_url}" alt="Comunicado" class="w-full max-h-64 object-contain">
                             </div>
                         ` : ''}
 
                         ${!esSoloImagen ? `
                             <div class="space-y-3">
                                 ${!tieneImagen ? `
-                                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-500/20 to-indigo-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400 text-xl mx-auto shadow-lg">
+                                    <div class="w-14 h-14 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 text-xl mx-auto shadow-sm">
                                         <i class="fas fa-bullhorn"></i>
                                     </div>
                                 ` : ''}
-                                <span class="inline-block px-3 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider uppercase bg-sky-500/10 text-sky-400 border border-sky-500/25">
+                                <span class="inline-block px-3 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider uppercase bg-sky-50 text-sky-700 border border-sky-200">
                                     ${popup.badge || 'COMUNICADO OFICIAL · ALCALDÍA'}
                                 </span>
-                                <h3 class="text-xl sm:text-2xl font-black text-white tracking-tight leading-snug">
+                                <h3 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
                                     ${popup.titulo}
                                 </h3>
                                 ${popup.mensaje ? `
-                                    <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed font-normal">
+                                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
                                         ${popup.mensaje}
                                     </p>
                                 ` : ''}
                             </div>
                         ` : `
                             <div class="space-y-1">
-                                <h3 class="text-lg font-bold text-white tracking-tight">${popup.titulo}</h3>
+                                <h3 class="text-lg font-bold text-slate-900 tracking-tight">${popup.titulo}</h3>
                             </div>
                         `}
 
                         <div class="space-y-3 pt-2">
                             ${popup.ordenanza_id ? `
                                 <button onclick="window.PortalComercio.descargarOrdenanzaPDF('${popup.ordenanza_id}'); window.PortalComercio.cerrarPopupOficial(false)"
-                                        class="w-full py-3 px-6 rounded-full bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-xs transition shadow-lg flex items-center justify-center gap-2">
+                                        class="w-full py-3 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition shadow-md flex items-center justify-center gap-2">
                                     <i class="fas fa-file-pdf"></i>
                                     <span>${popup.enlace_texto || 'Descargar Ordenanza en PDF'}</span>
                                 </button>
                             ` : (popup.enlace_url ? `
                                 <a href="${popup.enlace_url}" target="_blank" onclick="window.PortalComercio.cerrarPopupOficial(false)"
-                                   class="w-full py-3 px-6 rounded-full bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-xs transition shadow-lg flex items-center justify-center gap-2 inline-block">
+                                   class="w-full py-3 px-6 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition shadow-md flex items-center justify-center gap-2 inline-block">
                                     <i class="fas fa-external-link-alt"></i>
                                     <span>Más Información / Enlace Oficial</span>
                                 </a>
                             ` : '')}
                             <button onclick="window.PortalComercio.cerrarPopupOficial(true)"
-                                    class="text-[11px] text-neutral-400 hover:text-white transition block mx-auto">
+                                    class="text-[11px] text-slate-500 hover:text-slate-800 transition block mx-auto font-medium">
                                 Entendido, no volver a mostrar hoy
                             </button>
                         </div>
@@ -3219,7 +3219,7 @@
 
         renderModalInscripcion: function() {
             return `
-                <div id="modal-inscripcion-comercio" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+                <div id="modal-inscripcion-comercio" class="fixed inset-0 z-50 bg-black bg-opacity-75 hidden flex items-center justify-center p-4">
                     <div class="bg-[#121214] border border-white/10 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-6">
                         <div class="flex items-center justify-between border-b border-white/5 pb-4">
                             <div class="space-y-0.5">
@@ -3326,7 +3326,7 @@
 
         renderModalPrimerIngreso: function() {
             return `
-                <div id="modal-primer-ingreso" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+                <div id="modal-primer-ingreso" class="fixed inset-0 z-50 bg-black bg-opacity-75 hidden flex items-center justify-center p-4">
                     <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl p-6 sm:p-8 space-y-4 border border-slate-200">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                             <div>
@@ -3400,7 +3400,7 @@
 
         renderModalRecuperarClave: function() {
             return `
-                <div id="modal-recuperar-clave" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+                <div id="modal-recuperar-clave" class="fixed inset-0 z-50 bg-black bg-opacity-75 hidden flex items-center justify-center p-4">
                     <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl p-6 sm:p-8 space-y-4 border border-slate-200">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                             <div>
@@ -3474,7 +3474,7 @@
         // Modal para registrar Inmueble
         renderModalNuevoInmueble: function() {
             return `
-                <div id="modal-nuevo-inmueble" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+                <div id="modal-nuevo-inmueble" class="fixed inset-0 z-50 bg-black bg-opacity-75 hidden flex items-center justify-center p-4">
                     <div class="bg-[#121214] border border-white/10 rounded-3xl w-full max-w-md shadow-2xl p-6 sm:p-8 space-y-4">
                         <div class="flex items-center justify-between border-b border-white/5 pb-3">
                             <h3 class="text-sm font-semibold text-white">Registrar Inmueble</h3>
@@ -3561,7 +3561,7 @@
             }
 
             return `
-                <div id="modal-nuevo-vehiculo" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+                <div id="modal-nuevo-vehiculo" class="fixed inset-0 z-50 bg-black bg-opacity-75 hidden flex items-center justify-center p-4">
                     <div class="bg-[#121214] border border-white/10 rounded-3xl w-full max-w-2xl shadow-2xl p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto">
                         <!-- Cabecera del Modal -->
                         <div class="flex items-center justify-between border-b border-white/5 pb-3">
@@ -4080,7 +4080,7 @@
         renderModalLiquidarVehiculo: function() {
             const anioActual = new Date().getFullYear();
             return `
-                <div id="modal-liquidar-vehiculo" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+                <div id="modal-liquidar-vehiculo" class="fixed inset-0 z-50 bg-black bg-opacity-75 hidden flex items-center justify-center p-4">
                     <div class="bg-[#121214] border border-white/10 rounded-3xl w-full max-w-lg shadow-2xl p-6 sm:p-8 space-y-5">
                         <div class="flex items-center justify-between border-b border-white/5 pb-3">
                             <div>
@@ -4323,7 +4323,7 @@
         // Modal para registrar Publicidad
         renderModalNuevaPublicidad: function() {
             return `
-                <div id="modal-nueva-publicidad" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+                <div id="modal-nueva-publicidad" class="fixed inset-0 z-50 bg-black bg-opacity-75 hidden flex items-center justify-center p-4">
                     <div class="bg-[#121214] border border-white/10 rounded-3xl w-full max-w-md shadow-2xl p-6 sm:p-8 space-y-4">
                         <div class="flex items-center justify-between border-b border-white/5 pb-3">
                             <h3 class="text-sm font-semibold text-white">Registrar Publicidad Comercial</h3>

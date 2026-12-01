@@ -140,6 +140,12 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.35 — 01/12/2026
+- **Corrección Visual del Popup Oficial y Eliminación de Glass (`portal-comercio.js`):**
+  - Corregido el fondo transparente y contraste del modal `#modal-popup-oficial`: reemplazada clase incompatible `bg-[#141418]` por tarjeta blanca sólida (`bg-white border-slate-200`) y texto oscuro legible acorde al tema claro de `index.html`, usando `object-contain` para no recortar imágenes.
+  - Eliminado `backdrop-blur-md` y `backdrop-blur-sm` en todos los modales y controles del portal público (`bg-black bg-opacity-75`) para evitar lag en dispositivos de bajos recursos.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.35`.
+
 ### Version 3.10.34 — 01/12/2026
 - **Preview Visual en Popups y Sincronización Pública al Arrancar (`comunicacion.js`, `index.html`, `portal-comercio.js`):**
   - Reemplazado el campo simple de URL en `#modal-popup-form` por un cargador visual con dropzone a ImgBB, vista previa en vivo de la imagen (`actualizarPreviewImagenPopup`) y botones de cambiar/quitar.
