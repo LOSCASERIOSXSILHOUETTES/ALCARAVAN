@@ -819,10 +819,13 @@
             const hoy = new Date().toISOString().split('T')[0];
             const visto = localStorage.getItem(`alcaravan_popup_${popup.id}_visto`);
             if (visto !== hoy) {
-                setTimeout(() => {
+                if (this._popupTimer) clearTimeout(this._popupTimer);
+                this._popupTimer = setTimeout(() => {
+                    const insModal = document.getElementById('modal-inscripcion-comercio');
+                    if (insModal && !insModal.classList.contains('hidden')) return;
                     const modal = document.getElementById('modal-popup-oficial');
                     if (modal) modal.classList.remove('hidden');
-                }, 1200);
+                }, 900);
             }
         },
 

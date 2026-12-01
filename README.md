@@ -140,6 +140,12 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.34 — 01/12/2026
+- **Preview Visual en Popups y Sincronización Pública al Arrancar (`comunicacion.js`, `index.html`, `portal-comercio.js`):**
+  - Reemplazado el campo simple de URL en `#modal-popup-form` por un cargador visual con dropzone a ImgBB, vista previa en vivo de la imagen (`actualizarPreviewImagenPopup`) y botones de cambiar/quitar.
+  - Activado `HaciendaStore.pullAll()` en segundo plano al cargar `index.html` para descargar `PUBLIC_PORTAL_TABLES` (`hacienda_popups`, `hacienda_carrusel`, cuentas, métodos y tarifas), logrando que los popups creados en `admin.html` se muestren de inmediato en el portal público.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.34`.
+
 ### Version 3.10.33 — 01/12/2026
 - **Sistema de Auditoría y Trazabilidad SGB (`hacienda_auditoria`, `audit.js`, `auditoria/panel.js`):**
   - Creada tabla `hacienda_auditoria` en `sql/schema_hacienda.sql` (con RLS, permisos, publicación Realtime e índices) y registrada en `store.js` y `realtime-sync.js` bajo ciclo 0ms LocalForage + Supabase Bi-Sync.

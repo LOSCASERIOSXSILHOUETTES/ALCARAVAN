@@ -180,6 +180,11 @@
                 window.PortalComercio.render(container);
             }
 
+            // Sincronización en segundo plano de tablas públicas (popups, carrusel, cuentas, tarifas)
+            if (window.HaciendaStore && typeof window.HaciendaStore.pullAll === 'function') {
+                window.HaciendaStore.pullAll().catch(() => {});
+            }
+
             // Reactividad ante actualizaciones de datos o tasas BCV
             window.addEventListener('hacienda-db-updated', () => {
                 if (container && window.PortalComercio) {

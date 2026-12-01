@@ -605,7 +605,7 @@
         renderModalPopup: function() {
             return `
                 <div id="modal-popup-form" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
-                    <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-fade-in text-left">
+                    <div class="bg-slate-900 border border-slate-800 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl animate-fade-in text-left">
                         <div class="bg-slate-950 px-6 py-4 border-b border-slate-800 flex justify-between items-center">
                             <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
                                 <i class="fas fa-bullhorn text-pink-400"></i>
@@ -648,16 +648,30 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-slate-400 mb-1">URL de Imagen / Volante (Opcional)</label>
-                                <div class="flex gap-2">
-                                    <input type="url" id="pop-imagen" placeholder="https://ejemplo.com/volante.jpg" 
-                                           class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 outline-none focus:border-pink-500">
-                                    <input type="file" id="pop-imagen-file" accept="image/*" class="hidden" onchange="window.ComunicacionModule.subirImagenPopup(this)">
-                                    <button type="button" onclick="document.getElementById('pop-imagen-file').click()"
-                                            class="px-3 py-2 bg-pink-600/20 hover:bg-pink-600 text-pink-300 hover:text-white border border-pink-500/30 rounded-xl text-xs font-bold transition-colors shrink-0">
-                                        <i class="fas fa-upload mr-1"></i> Subir
-                                    </button>
+                                <label class="block text-xs font-bold text-slate-400 mb-1.5">Imagen / Volante del Popup (Opcional)</label>
+                                <input type="file" id="pop-imagen-file" accept="image/*" class="hidden" onchange="window.ComunicacionModule.subirImagenPopup(this)">
+
+                                <div id="pop-imagen-dropzone" onclick="document.getElementById('pop-imagen-file').click()"
+                                     class="border-2 border-dashed border-slate-700 hover:border-pink-500/60 bg-slate-950/60 hover:bg-slate-950 rounded-xl p-4 text-center cursor-pointer transition">
+                                    <i class="fas fa-cloud-upload-alt text-pink-400 text-xl mb-1.5 block"></i>
+                                    <span class="text-xs font-bold text-slate-200 block">Haz clic para subir imagen a ImgBB</span>
+                                    <span class="text-[10px] text-slate-500">JPG, PNG o WEBP (se comprime automáticamente)</span>
                                 </div>
+
+                                <div id="pop-imagen-preview-box" class="hidden relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+                                    <img id="pop-imagen-preview" src="" alt="Vista previa" class="w-full max-h-44 object-cover">
+                                    <div class="p-2 bg-slate-950/90 border-t border-slate-800 flex items-center justify-between gap-2">
+                                        <span class="text-[10px] text-emerald-400 font-semibold truncate"><i class="fas fa-check-circle mr-1"></i>Imagen lista</span>
+                                        <div class="flex gap-2 shrink-0">
+                                            <button type="button" onclick="document.getElementById('pop-imagen-file').click()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[10px] font-bold transition">Cambiar</button>
+                                            <button type="button" onclick="window.ComunicacionModule.quitarImagenPopup()" class="px-2.5 py-1 bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 rounded-lg text-[10px] font-bold transition">Quitar</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <input type="url" id="pop-imagen" placeholder="O pega una URL directa (https://...)"
+                                       oninput="window.ComunicacionModule.actualizarPreviewImagenPopup(this.value)"
+                                       class="mt-2 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-[11px] text-slate-300 outline-none focus:border-pink-500">
                             </div>
 
                             <div>
@@ -692,6 +706,7 @@
             document.getElementById('modal-popup-titulo-cabecera').innerText = 'Nuevo Popup Oficial';
             document.getElementById('form-popup').reset();
             document.getElementById('pop-activo').checked = true;
+            this.actualizarPreviewImagenPopup('');
             document.getElementById('modal-popup-form').classList.remove('hidden');
         },
 
@@ -710,6 +725,7 @@
             document.getElementById('pop-imagen').value = p.imagen_url || '';
             document.getElementById('pop-enlace').value = p.enlace_url || '';
             document.getElementById('pop-activo').checked = p.activo !== false;
+            this.actualizarPreviewImagenPopup(p.imagen_url || '');
 
             document.getElementById('modal-popup-form').classList.remove('hidden');
         },
@@ -821,7 +837,10 @@
                     });
                 }
                 const url = await global.HaciendaUploader.subirAImgBB(file);
-                if (urlInput && url) urlInput.value = url;
+                if (urlInput && url) {
+                    urlInput.value = url;
+                    this.actualizarPreviewImagenPopup(url);
+                }
                 if (typeof Swal !== 'undefined') {
                     Swal.fire({ icon: 'success', title: 'Imagen cargada', timer: 1300, showConfirmButton: false });
                 }
@@ -833,6 +852,28 @@
             } finally {
                 inputEl.value = '';
             }
+        },
+
+        actualizarPreviewImagenPopup: function(url) {
+            const drop = document.getElementById('pop-imagen-dropzone');
+            const box = document.getElementById('pop-imagen-preview-box');
+            const img = document.getElementById('pop-imagen-preview');
+            const clean = String(url || '').trim();
+            if (clean && box && img) {
+                img.src = clean;
+                box.classList.remove('hidden');
+                if (drop) drop.classList.add('hidden');
+            } else {
+                if (img) img.src = '';
+                if (box) box.classList.add('hidden');
+                if (drop) drop.classList.remove('hidden');
+            }
+        },
+
+        quitarImagenPopup: function() {
+            const urlInput = document.getElementById('pop-imagen');
+            if (urlInput) urlInput.value = '';
+            this.actualizarPreviewImagenPopup('');
         },
 
         // Aliases para retrocompatibilidad con llamadas a PopupsModule
