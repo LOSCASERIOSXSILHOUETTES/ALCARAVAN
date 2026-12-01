@@ -1,5 +1,5 @@
 // ALCARAVAN — Service Worker Offline-First Cache Engine (SGB Silhouettes V3)
-const CACHE_NAME = 'alcaravan-v3-cache-v3.10.32';
+const CACHE_NAME = 'alcaravan-v3-cache-v3.10.33';
 
 const STATIC_ASSETS = [
     './',
@@ -11,7 +11,9 @@ const STATIC_ASSETS = [
     './js/core/store.js',
     './js/core/realtime-sync.js',
     './js/core/auth.js',
+    './js/core/audit.js',
     './js/core/uploader.js',
+    './js/modules/auditoria/panel.js',
     './js/services/tasas-bcv.js',
     './js/modules/patentes/catalogo-locat.js',
     './js/modules/patentes/catalogo-vehiculos.js',

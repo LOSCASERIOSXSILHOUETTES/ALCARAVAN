@@ -298,6 +298,11 @@
             };
 
             await global.HaciendaStore.set('hacienda_solvencias', nuevaSolvencia);
+            if (global.HaciendaAudit) {
+                global.HaciendaAudit.registrar('solvencias', 'emitir', 'hacienda_solvencias', nuevaSolvencia.id, {
+                    numero_solvencia: nuevaSolvencia.numero_solvencia, contribuyente_id: nuevaSolvencia.contribuyente_id, estado_nuevo: 'valida'
+                });
+            }
             this.cerrarModalSolvencia();
 
             if (typeof Swal !== 'undefined') {

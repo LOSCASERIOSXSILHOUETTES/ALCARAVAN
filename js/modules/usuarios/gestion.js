@@ -643,6 +643,11 @@
             if (!conf) return;
 
             await store.remove('user_profiles', userId);
+            if (global.HaciendaAudit) {
+                global.HaciendaAudit.registrar('usuarios', 'eliminar', 'user_profiles', userId, {
+                    descripcion: 'Usuario eliminado y accesos revocados'
+                });
+            }
 
             const tableCont = document.getElementById('usuarios-table-container');
             if (tableCont) tableCont.innerHTML = this.renderTablaUsuarios();

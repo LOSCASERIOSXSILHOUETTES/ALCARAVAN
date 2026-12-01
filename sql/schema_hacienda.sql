@@ -470,3 +470,37 @@ BEGIN
     END;
 END $$;
 
+-- 20. TABLA: hacienda_auditoria (Bitácora Inmutable de Trazabilidad y Eventos SGB)
+CREATE TABLE IF NOT EXISTS "public"."hacienda_auditoria" (
+    "id" TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    "modulo" TEXT NOT NULL,
+    "accion" TEXT NOT NULL,
+    "entidad" TEXT NOT NULL,
+    "entidad_id" TEXT,
+    "usuario_id" TEXT,
+    "usuario_nombre" TEXT,
+    "usuario_email" TEXT,
+    "usuario_rol" TEXT,
+    "detalles" JSONB DEFAULT '{}'::jsonb,
+    "created_at" TIMESTAMPTZ DEFAULT NOW(),
+    "updated_at" TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_hacienda_auditoria_created_at ON "public"."hacienda_auditoria" ("created_at" DESC);
+CREATE INDEX IF NOT EXISTS idx_hacienda_auditoria_updated_at ON "public"."hacienda_auditoria" ("updated_at");
+CREATE INDEX IF NOT EXISTS idx_hacienda_auditoria_modulo ON "public"."hacienda_auditoria" ("modulo");
+
+ALTER TABLE "public"."hacienda_auditoria" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Permisivo hacienda_auditoria" ON "public"."hacienda_auditoria";
+CREATE POLICY "Permisivo hacienda_auditoria" ON "public"."hacienda_auditoria" FOR ALL USING (true) WITH CHECK (true);
+GRANT ALL ON "public"."hacienda_auditoria" TO "anon", "authenticated", "service_role";
+
+DO $$
+BEGIN
+    BEGIN
+        ALTER PUBLICATION supabase_realtime ADD TABLE "public"."hacienda_auditoria";
+    EXCEPTION WHEN duplicate_object THEN
+        -- Ya estaba agregada a la publicacion
+    END;
+END $$;
+

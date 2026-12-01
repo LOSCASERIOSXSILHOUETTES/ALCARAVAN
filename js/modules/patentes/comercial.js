@@ -1380,6 +1380,11 @@
             };
 
             await store.set('hacienda_vehiculos', vehiculoObj);
+            if (global.HaciendaAudit) {
+                global.HaciendaAudit.registrar('vehiculos', idExistente ? 'editar' : 'crear', 'hacienda_vehiculos', vehiculoObj.id, {
+                    placa: vehiculoObj.placa, marca: vehiculoObj.marca, modelo: vehiculoObj.modelo, contribuyente_id: vehiculoObj.contribuyente_id, estado_nuevo: vehiculoObj.estado
+                });
+            }
             this.cerrarModalVehiculo();
 
             const container = document.getElementById('app-main-content');
@@ -1418,6 +1423,11 @@
 
             if (confirmar.isConfirmed) {
                 await store.remove('hacienda_vehiculos', vehiculoId);
+                if (global.HaciendaAudit) {
+                    global.HaciendaAudit.registrar('vehiculos', 'eliminar', 'hacienda_vehiculos', vehiculoId, {
+                        placa: v.placa, marca: v.marca, modelo: v.modelo, contribuyente_id: v.contribuyente_id
+                    });
+                }
                 const container = document.getElementById('app-main-content');
                 if (container) this.render(container);
 
@@ -1474,6 +1484,11 @@
             };
 
             await global.HaciendaStore.set('hacienda_patentes', nuevaPatente);
+            if (global.HaciendaAudit) {
+                global.HaciendaAudit.registrar('patentes', 'emitir', 'hacienda_patentes', nuevaPatente.id, {
+                    numero_patente: nuevaPatente.numero_patente, codigo_locat: nuevaPatente.codigo_locat, contribuyente_id: nuevaPatente.contribuyente_id, estado_nuevo: 'activa'
+                });
+            }
             this.cerrarModalPatente();
 
             if (typeof Swal !== 'undefined') {
@@ -2188,8 +2203,14 @@
                 if (!res.isConfirmed) return;
             }
 
+            const estadoAnterior = patente.estado || 'activa';
             const actualizada = { ...patente, estado: nuevoEstado };
             await store.set('hacienda_patentes', actualizada);
+            if (global.HaciendaAudit) {
+                global.HaciendaAudit.registrar('patentes', esRevocar ? 'revocar' : 'reactivar', 'hacienda_patentes', patente.id, {
+                    numero_patente: patente.numero_patente, codigo_locat: patente.codigo_locat, contribuyente_id: patente.contribuyente_id, estado_anterior: estadoAnterior, estado_nuevo: nuevoEstado
+                });
+            }
 
             if (typeof Swal !== 'undefined') {
                 Swal.fire({

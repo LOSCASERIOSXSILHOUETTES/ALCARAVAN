@@ -3200,6 +3200,15 @@
             };
 
             await store.set('hacienda_contribuyentes', nuevoContribuyente);
+            if (global.HaciendaAudit) {
+                global.HaciendaAudit.registrar('portal', 'registro_comercio', 'hacienda_contribuyentes', nuevoContribuyente.id, {
+                    rif: nuevoContribuyente.rif,
+                    razon_social: nuevoContribuyente.razon_social,
+                    actor_contribuyente: nuevoContribuyente.razon_social,
+                    contribuyente_id: nuevoContribuyente.id,
+                    correo: nuevoContribuyente.correo
+                });
+            }
 
             this.cerrarModalInscripcion();
             this.seleccionarRif(rifCompleto);

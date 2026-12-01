@@ -140,6 +140,14 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.33 — 01/12/2026
+- **Sistema de Auditoría y Trazabilidad SGB (`hacienda_auditoria`, `audit.js`, `auditoria/panel.js`):**
+  - Creada tabla `hacienda_auditoria` en `sql/schema_hacienda.sql` (con RLS, permisos, publicación Realtime e índices) y registrada en `store.js` y `realtime-sync.js` bajo ciclo 0ms LocalForage + Supabase Bi-Sync.
+  - Creado motor `HaciendaAudit.registrar()` (`js/core/audit.js`) con captura automática del funcionario autenticado (`HaciendaAuth`) o contribuyente de portal.
+  - Enganchada trazabilidad en emisión/revocación/reactivación de patentes, registro/desincorporación de vehículos, contribuyentes, pagos/verificación/rechazo en taquilla, solvencias, usuarios ACL y auto-registro en portal.
+  - Agregada pestaña **Auditoría & Trazabilidad** (`AuditoriaModule`) en `admin.html` con filtros por módulo, rango de fechas, búsqueda y detalle JSON.
+  - Bump de Service Worker a `alcaravan-v3-cache-v3.10.33`.
+
 ### Version 3.10.32 — 01/12/2026
 - **Revocación y Reactivación de Licencias Comerciales (`comercial.js`, `portal-comercio.js`):**
   - Agregada acción **Revocar** (estado `'revocada'`) y **Reactivar** (estado `'activa'`) sin eliminar el registro en la tabla de Patentes Comerciales de `admin.html` (`PatentesModule.cambiarEstadoPatente`), persistiendo a 0ms en LocalForage + Supabase Bi-Sync.

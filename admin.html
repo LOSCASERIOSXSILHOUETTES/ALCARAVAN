@@ -93,6 +93,10 @@
                         <i class="fas fa-user-shield text-amber-400 text-sm"></i>
                         <span>Usuarios & Permisos ACL</span>
                     </button>
+                    <button onclick="window.App.switchTab('auditoria')" id="nav-auditoria" data-perm="admin_usuarios" class="nav-link w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">
+                        <i class="fas fa-clipboard-list text-cyan-400 text-sm"></i>
+                        <span>Auditoría & Trazabilidad</span>
+                    </button>
                 </nav>
             </div>
 
@@ -258,6 +262,7 @@
     <script src="js/core/store.js"></script>
     <script src="js/core/realtime-sync.js"></script>
     <script src="js/core/auth.js"></script>
+    <script src="js/core/audit.js"></script>
     <script src="js/core/uploader.js"></script>
     <script src="js/modules/patentes/catalogo-locat.js"></script>
     <script src="js/modules/patentes/catalogo-vehiculos.js"></script>
@@ -274,6 +279,7 @@
     <script src="js/modules/comunicacion/comunicacion.js"></script>
     <script src="js/modules/comunicacion/popups.js"></script>
     <script src="js/modules/usuarios/gestion.js?v=3.8.2"></script>
+    <script src="js/modules/auditoria/panel.js"></script>
 
     <!-- Orquestador del ERP Interno -->
     <script>
@@ -506,7 +512,8 @@
                     { id: 'conciliacion', perm: 'conciliacion_ver' },
                     { id: 'solvencias', perm: 'solvencias_ver' },
                     { id: 'comunicacion', perm: 'comunicacion_ver' },
-                    { id: 'usuarios', perm: 'admin_usuarios' }
+                    { id: 'usuarios', perm: 'admin_usuarios' },
+                    { id: 'auditoria', perm: 'admin_usuarios' }
                 ];
 
                 for (let t of tabs) {
@@ -527,7 +534,8 @@
                     'conciliacion': 'conciliacion_ver',
                     'solvencias': 'solvencias_ver',
                     'comunicacion': 'comunicacion_ver',
-                    'usuarios': 'admin_usuarios'
+                    'usuarios': 'admin_usuarios',
+                    'auditoria': 'admin_usuarios'
                 };
 
                 const requiredPerm = tabPermMap[tabId];
@@ -564,7 +572,8 @@
                     'conciliacion': 'Conciliación Bancaria y Smart Ledger',
                     'solvencias': 'Solvencias Municipales Automatizadas con QR',
                     'comunicacion': 'Comunicación Oficial y Contenidos de Portada',
-                    'usuarios': 'Gestión de Usuarios y Control de Acceso (ACL)'
+                    'usuarios': 'Gestión de Usuarios y Control de Acceso (ACL)',
+                    'auditoria': 'Auditoría y Trazabilidad del Sistema (SGB)'
                 };
                 const tituloEl = document.getElementById('seccion-titulo');
                 if (tituloEl) tituloEl.innerText = titulos[tabId] || 'Administración Tributaria';
@@ -594,6 +603,8 @@
                     window.ComunicacionModule.render(container);
                 } else if (this.currentTab === 'usuarios' && window.UsuariosModule) {
                     window.UsuariosModule.render(container);
+                } else if (this.currentTab === 'auditoria' && window.AuditoriaModule) {
+                    window.AuditoriaModule.render(container);
                 }
             }
         };

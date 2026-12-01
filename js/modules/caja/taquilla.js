@@ -404,6 +404,11 @@
                 };
 
                 await global.HaciendaStore.set('hacienda_pagos', nuevoPago);
+                if (global.HaciendaAudit) {
+                    global.HaciendaAudit.registrar('caja', 'registrar_pago', 'hacienda_pagos', nuevoPago.id, {
+                        numero_recibo: nuevoPago.numero_recibo, contribuyente_id: nuevoPago.contribuyente_id, monto_bs: nuevoPago.monto_bs, estado_nuevo: nuevoPago.estado
+                    });
+                }
 
                 // Actualizar estatus de la declaración
                 if (dec) {
@@ -600,6 +605,16 @@
             pago.fecha_verificacion = new Date().toISOString();
             pago.verificado_por = 'Taquilla Hacienda';
             await store.set('hacienda_pagos', pago);
+            if (global.HaciendaAudit) {
+                global.HaciendaAudit.registrar('caja', 'rechazar_pago', 'hacienda_pagos', pago.id, {
+                    numero_recibo: pago.numero_recibo, contribuyente_id: pago.contribuyente_id, monto_bs: pago.monto_bs, motivo: motivo, estado_nuevo: 'rechazado'
+                });
+            }
+            if (global.HaciendaAudit) {
+                global.HaciendaAudit.registrar('caja', 'verificar_pago', 'hacienda_pagos', pago.id, {
+                    numero_recibo: pago.numero_recibo, contribuyente_id: pago.contribuyente_id, monto_bs: pago.monto_bs, estado_nuevo: 'conciliado'
+                });
+            }
 
             // Actualizar declaración a pagada y saldo 0
             if (pago.declaracion_id) {
@@ -672,6 +687,11 @@
             pago.fecha_verificacion = new Date().toISOString();
             pago.verificado_por = 'Taquilla Hacienda';
             await store.set('hacienda_pagos', pago);
+            if (global.HaciendaAudit) {
+                global.HaciendaAudit.registrar('caja', 'rechazar_pago', 'hacienda_pagos', pago.id, {
+                    numero_recibo: pago.numero_recibo, contribuyente_id: pago.contribuyente_id, monto_bs: pago.monto_bs, motivo: motivo, estado_nuevo: 'rechazado'
+                });
+            }
 
             if (dec) {
                 dec.monto_pagado_bs = Number((Number(dec.monto_pagado_bs || 0) + montoPago).toFixed(2));
@@ -751,6 +771,11 @@
             pago.fecha_verificacion = new Date().toISOString();
             pago.verificado_por = 'Taquilla Hacienda';
             await store.set('hacienda_pagos', pago);
+            if (global.HaciendaAudit) {
+                global.HaciendaAudit.registrar('caja', 'rechazar_pago', 'hacienda_pagos', pago.id, {
+                    numero_recibo: pago.numero_recibo, contribuyente_id: pago.contribuyente_id, monto_bs: pago.monto_bs, motivo: motivo, estado_nuevo: 'rechazado'
+                });
+            }
 
             const container = document.getElementById('app-main-content');
             if (container) this.render(container);

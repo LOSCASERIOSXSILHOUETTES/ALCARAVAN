@@ -28,7 +28,8 @@
         'user_profiles',
         'hacienda_actividades_locat',
         'hacienda_metodos_pago',
-        'hacienda_tarifas_ordenanza'
+        'hacienda_tarifas_ordenanza',
+        'hacienda_auditoria'
     ]);
 
     function isPortal() {

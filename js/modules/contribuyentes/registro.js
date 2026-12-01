@@ -419,6 +419,11 @@
                 };
 
                 await global.HaciendaStore.set('hacienda_contribuyentes', nuevo);
+                if (global.HaciendaAudit) {
+                    global.HaciendaAudit.registrar('contribuyentes', 'crear', 'hacienda_contribuyentes', nuevo.id, {
+                        rif: nuevo.rif, razon_social: nuevo.razon_social, estado_nuevo: nuevo.estado
+                    });
+                }
                 this.cerrarModalRegistro();
 
                 if (typeof Swal !== 'undefined') {
@@ -483,6 +488,11 @@
                 c.clave = hash;
                 c.updated_at = new Date().toISOString();
                 await store.set('hacienda_contribuyentes', c);
+                if (global.HaciendaAudit) {
+                    global.HaciendaAudit.registrar('contribuyentes', 'editar', 'hacienda_contribuyentes', c.id, {
+                        rif: c.rif, razon_social: c.razon_social, estado_nuevo: c.estado
+                    });
+                }
                 alert('Contraseña actualizada con éxito: ' + manual.trim());
                 this.filtrarTabla();
                 return;
@@ -555,6 +565,11 @@
                 c.clave = hash;
                 c.updated_at = new Date().toISOString();
                 await store.set('hacienda_contribuyentes', c);
+                if (global.HaciendaAudit) {
+                    global.HaciendaAudit.registrar('contribuyentes', 'editar', 'hacienda_contribuyentes', c.id, {
+                        rif: c.rif, razon_social: c.razon_social, estado_nuevo: c.estado
+                    });
+                }
 
                 this.filtrarTabla();
 
@@ -741,6 +756,11 @@
                 c.updated_at = new Date().toISOString();
 
                 await store.set('hacienda_contribuyentes', c);
+                if (global.HaciendaAudit) {
+                    global.HaciendaAudit.registrar('contribuyentes', 'editar', 'hacienda_contribuyentes', c.id, {
+                        rif: c.rif, razon_social: c.razon_social, estado_nuevo: c.estado
+                    });
+                }
                 this.cerrarModalEditar();
                 this.filtrarTabla();
 

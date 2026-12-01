@@ -33,7 +33,8 @@
         'user_profiles',
         'hacienda_actividades_locat',
         'hacienda_metodos_pago',
-        'hacienda_tarifas_ordenanza'
+        'hacienda_tarifas_ordenanza',
+        'hacienda_auditoria'
     ];
 
     const TABLE_SCHEMAS = {
@@ -111,6 +112,11 @@
         ],
         'hacienda_tarifas_ordenanza': [
             'id', 'ramo', 'codigo', 'nombre', 'unidad_calculo', 'valor', 'periodicidad', 'descripcion', 'activo', 'created_at', 'updated_at'
+        ],
+        'hacienda_auditoria': [
+            'id', 'modulo', 'accion', 'entidad', 'entidad_id',
+            'usuario_id', 'usuario_nombre', 'usuario_email', 'usuario_rol',
+            'detalles', 'created_at', 'updated_at'
         ]
     };
 
