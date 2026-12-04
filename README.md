@@ -144,6 +144,7 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 - **Rediseño de Landing del Portal del Contribuyente estilo Dimension con Acceso Directo (`index.html`, `portal-comercio.js`, `assets/img/`):**
   - Adaptada la estética de la plantilla **Dimension (HTML5 UP)** para la pantalla de bienvenida en `index.html` con imágenes locales (`assets/img/bg-dimension.jpg` y `assets/img/overlay-dimension.png`), sobreescribiendo la especificidad de `html.sgb-light body.portal-light` en `styles.css` mediante `dim-landing-active`.
   - Integrado el formulario de inicio de sesión (`#dim-login-article`) **directamente visible** en el centro del landing (cero clics previos para comerciantes), conectado con la barra inferior de acciones (`Censo Nuevo`, `Tasas BCV`, `Marco Legal`) y transición automática hacia `renderDashboardSuite` al iniciar sesión.
+  - Removido el badge técnico `#sync-status-badge` ("Supabase En Vivo") del header público en `index.html`, manteniéndolo exclusivo para el ERP interno (`admin.html`).
 
 ### Version 3.10.36 — 01/12/2026
 - **Botón Principal de Cierre en Popup Oficial (`portal-comercio.js`):**
