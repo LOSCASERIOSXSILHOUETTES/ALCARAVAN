@@ -865,36 +865,15 @@
             }
         },
 
-        _dimLoginAbierto: false,
-
-        abrirPanelLogin: function() {
-            this._dimLoginAbierto = true;
-            document.body.classList.add('dim-modal-open');
-            setTimeout(() => {
-                const input = loginModo === 'correo'
-                    ? document.getElementById('pc-login-correo')
-                    : document.getElementById('pc-rif-numero');
-                if (input) input.focus();
-            }, 120);
-        },
-
-        cerrarPanelLogin: function() {
-            this._dimLoginAbierto = false;
-            document.body.classList.remove('dim-modal-open');
-        },
-
         renderConsultaHero: function(container) {
             const tasas = getTasasInfo();
             document.body.classList.add('dim-landing-active');
-            if (this._dimLoginAbierto) {
-                document.body.classList.add('dim-modal-open');
-            }
+            document.body.classList.remove('dim-modal-open');
 
-            // Si el usuario ya tiene el panel de login abierto y esta escribiendo, evitar destruir el formulario en re-renders por sync/tasas
+            // Si el formulario ya esta visible y el usuario tiene el foco dentro, solo actualizar tasas sin destruir lo que escribe
             const yaRenderizado = document.getElementById('dim-login-article');
             const activeEl = document.activeElement;
-            const escribiendoEnLogin = yaRenderizado && activeEl && yaRenderizado.contains(activeEl);
-            if (this._dimLoginAbierto && escribiendoEnLogin) {
+            if (yaRenderizado && activeEl && yaRenderizado.contains(activeEl)) {
                 document.querySelectorAll('[data-tasa="tcmmv"]').forEach(el => {
                     el.textContent = `${tasas.tcmmv.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.`;
                 });
@@ -902,8 +881,8 @@
             }
 
             container.innerHTML = `
-                <div class="w-full max-w-4xl mx-auto py-4 relative">
-                    <!-- Hero Central Estilo Dimension -->
+                <div class="w-full max-w-3xl mx-auto py-2 relative">
+                    <!-- Hero Central Estilo Dimension con Login Directo -->
                     <div class="dim-hero">
                         <div class="dim-logo">
                             <i class="fas fa-landmark"></i>
@@ -918,47 +897,15 @@
                             </p>
                         </div>
                         <div class="dim-connector"></div>
-                        <nav class="dim-nav" aria-label="Navegación principal del portal">
-                            <ul>
-                                <li>
-                                    <button type="button" class="dim-btn-primary" onclick="window.PortalComercio.abrirPanelLogin()">
-                                        <i class="fas fa-sign-in-alt text-[11px]"></i>
-                                        <span>Ingresar</span>
-                                    </button>
-                                </li>
-                                <li>
-                                    <button type="button" onclick="window.PortalComercio.abrirModalInscripcion()">
-                                        <span>Censo Nuevo</span>
-                                    </button>
-                                </li>
-                                <li>
-                                    <button type="button" onclick="window.PortalComercio.mostrarModalTasas()">
-                                        <span>Tasas BCV</span>
-                                    </button>
-                                </li>
-                                <li>
-                                    <button type="button" onclick="window.PortalComercio.abrirArticulado('ord_locat')">
-                                        <span>Marco Legal</span>
-                                    </button>
-                                </li>
-                            </ul>
-                        </nav>
-                    </div>
 
-                    <!-- Panel Modal de Inicio de Sesion Estilo Dimension -->
-                    <div class="dim-article-overlay">
-                        <article id="dim-login-article" class="dim-article">
-                            <button type="button" class="dim-article-close" onclick="window.PortalComercio.cerrarPanelLogin()" title="Volver al inicio" aria-label="Cerrar panel de acceso">
-                                <i class="fas fa-times text-sm"></i>
-                            </button>
+                        <!-- Tarjeta de Acceso Directo Estilo Dimension (Cero Clics Extra) -->
+                        <article id="dim-login-article" class="dim-article w-full max-w-[410px]" style="padding: 1.75rem 1.5rem;">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="major" style="margin-bottom: 0; font-size: 0.95rem; letter-spacing: 0.22rem;">Iniciar Sesión</h2>
+                                <span class="text-[10px] uppercase tracking-widest text-slate-300 font-mono">Acceso Directo</span>
+                            </div>
 
-                            <h2 class="major">Iniciar Sesión</h2>
-
-                            <p class="text-xs text-slate-300 mb-5 leading-relaxed">
-                                Ingrese con su RIF o correo registrado para declarar, reportar pagos y emitir solvencias municipales.
-                            </p>
-
-                            <div class="space-y-4">
+                            <div class="space-y-3.5">
                                 <!-- Selector de Modo de Acceso Híbrido -->
                                 <div class="flex items-center bg-white/10 p-1 rounded-lg text-xs font-medium border border-white/10">
                                     <button id="pc-tab-rif" type="button" onclick="window.PortalComercio.cambiarLoginModo('rif')"
@@ -972,7 +919,7 @@
                                 </div>
 
                                 <!-- Campo RIF -->
-                                <div id="pc-box-rif" class="space-y-1.5 ${loginModo === 'rif' ? '' : 'hidden'}">
+                                <div id="pc-box-rif" class="space-y-1 ${loginModo === 'rif' ? '' : 'hidden'}">
                                     <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">RIF o Cédula</label>
                                     <div class="flex items-center border border-white/25 rounded-lg bg-white/5 focus-within:border-white transition">
                                         <div class="relative shrink-0">
@@ -999,7 +946,7 @@
                                 </div>
 
                                 <!-- Campo Correo -->
-                                <div id="pc-box-correo" class="space-y-1.5 ${loginModo === 'correo' ? '' : 'hidden'}">
+                                <div id="pc-box-correo" class="space-y-1 ${loginModo === 'correo' ? '' : 'hidden'}">
                                     <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">Correo Electrónico Registrado</label>
                                     <div class="flex items-center border border-white/25 rounded-lg bg-white/5 focus-within:border-white transition overflow-hidden">
                                         <input type="email" id="pc-login-correo" placeholder="correo@comercio.com"
@@ -1009,7 +956,7 @@
                                 </div>
 
                                 <!-- Campo Contraseña -->
-                                <div class="space-y-1.5">
+                                <div class="space-y-1">
                                     <div class="flex items-center justify-between">
                                         <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">Contraseña de Acceso</label>
                                         <button type="button" onclick="window.PortalComercio.abrirRecuperarClave()"
@@ -1028,25 +975,42 @@
                                     </div>
                                 </div>
 
-                                <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
-                                    <button type="button" onclick="window.PortalComercio.ejecutarConsultaRif()"
-                                            class="flex-1 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs uppercase tracking-widest rounded-lg py-3 transition flex items-center justify-center gap-2 shadow-sm">
-                                        <span>Ingresar</span>
-                                        <i class="fas fa-arrow-right text-[11px]"></i>
-                                    </button>
-                                    <button type="button" onclick="window.PortalComercio.abrirModalInscripcion()"
-                                            class="px-4 py-3 border border-white/30 hover:border-white hover:bg-white/10 text-white font-semibold text-xs uppercase tracking-wider rounded-lg transition text-center">
-                                        Censo Nuevo
-                                    </button>
-                                </div>
+                                <button type="button" onclick="window.PortalComercio.ejecutarConsultaRif()"
+                                        class="w-full bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs uppercase tracking-widest rounded-lg py-3 transition flex items-center justify-center gap-2 shadow-sm">
+                                    <span>Ingresar al Portal</span>
+                                    <i class="fas fa-arrow-right text-[11px]"></i>
+                                </button>
 
-                                <div class="text-center pt-2 border-t border-white/10">
+                                <div class="text-center pt-1">
                                     <span class="text-[11px] text-slate-400">
-                                        Atención presencial: Taquilla de Rentas Municipales · 8:00 AM a 4:00 PM
+                                        Atención presencial: Taquilla de Rentas · 8:00 AM a 4:00 PM
                                     </span>
                                 </div>
                             </div>
                         </article>
+
+                        <div class="dim-connector"></div>
+
+                        <!-- Barra Secundaria Estilo Dimension -->
+                        <nav class="dim-nav" aria-label="Opciones adicionales del portal">
+                            <ul>
+                                <li>
+                                    <button type="button" onclick="window.PortalComercio.abrirModalInscripcion()">
+                                        <span>Censo Nuevo</span>
+                                    </button>
+                                </li>
+                                <li>
+                                    <button type="button" onclick="window.PortalComercio.mostrarModalTasas()">
+                                        <span>Tasas BCV</span>
+                                    </button>
+                                </li>
+                                <li>
+                                    <button type="button" onclick="window.PortalComercio.abrirArticulado('ord_locat')">
+                                        <span>Marco Legal</span>
+                                    </button>
+                                </li>
+                            </ul>
+                        </nav>
                     </div>
                 </div>
 
