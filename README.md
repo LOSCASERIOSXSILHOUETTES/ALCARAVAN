@@ -140,6 +140,12 @@ Para sincronizar entre multiples dispositivos o usuarios concurrentes:
 
 ## Bitacora de Decisiones y Cambios
 
+### Version 3.10.37 — 04/12/2026
+- **Rediseño de Landing del Portal del Contribuyente estilo Dimension (`index.html`, `portal-comercio.js`, `assets/img/`):**
+  - Adaptada la estética de la plantilla **Dimension (HTML5 UP)** exclusivamente para la pantalla de bienvenida (landing) en `index.html` sin incorporar resets agresivos ni `jQuery`, preservando intactos Tailwind, `SweetAlert2` y los `<select>` del sistema.
+  - Incorporadas imágenes de fondo locales (`assets/img/bg-dimension.jpg` y `assets/img/overlay-dimension.png`) con overlay oscuro, emblema circular central, líneas conectoras, título con espaciado amplio, indicador en vivo de tasa **TCMMV BCV** y barra de navegación horizontal (`Ingresar`, `Censo Nuevo`, `Tasas BCV`, `Marco Legal`).
+  - Encapsulado el formulario de inicio de sesión (`#dim-login-article`) dentro de un panel modal translúcido con apertura/cierre animado (botón `×` y tecla `Escape`), protección contra re-renders mientras el contribuyente escribe y transición automática limpia hacia `renderDashboardSuite` al iniciar sesión.
+
 ### Version 3.10.36 — 01/12/2026
 - **Botón Principal de Cierre en Popup Oficial (`portal-comercio.js`):**
   - Agregado botón ancho de alto contraste **Cerrar Anuncio** en `#modal-popup-oficial` y ampliado el botón superior de cierre (`w-10 h-10`) para facilitar el cierre en móviles y escritorio.

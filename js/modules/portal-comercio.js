@@ -865,114 +865,188 @@
             }
         },
 
+        _dimLoginAbierto: false,
+
+        abrirPanelLogin: function() {
+            this._dimLoginAbierto = true;
+            document.body.classList.add('dim-modal-open');
+            setTimeout(() => {
+                const input = loginModo === 'correo'
+                    ? document.getElementById('pc-login-correo')
+                    : document.getElementById('pc-rif-numero');
+                if (input) input.focus();
+            }, 120);
+        },
+
+        cerrarPanelLogin: function() {
+            this._dimLoginAbierto = false;
+            document.body.classList.remove('dim-modal-open');
+        },
+
         renderConsultaHero: function(container) {
             const tasas = getTasasInfo();
+            document.body.classList.add('dim-landing-active');
+            if (this._dimLoginAbierto) {
+                document.body.classList.add('dim-modal-open');
+            }
+
+            // Si el usuario ya tiene el panel de login abierto y esta escribiendo, evitar destruir el formulario en re-renders por sync/tasas
+            const yaRenderizado = document.getElementById('dim-login-article');
+            const activeEl = document.activeElement;
+            const escribiendoEnLogin = yaRenderizado && activeEl && yaRenderizado.contains(activeEl);
+            if (this._dimLoginAbierto && escribiendoEnLogin) {
+                document.querySelectorAll('[data-tasa="tcmmv"]').forEach(el => {
+                    el.textContent = `${tasas.tcmmv.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.`;
+                });
+                return;
+            }
+
             container.innerHTML = `
-                <div class="w-full max-w-md mx-auto text-center animate-fade-in py-2">
-                    <!-- PORTAL DEL CONTRIBUYENTE -->
-                    <div class="text-[11px] font-semibold uppercase tracking-widest text-slate-400 font-mono mb-2">
-                        PORTAL DEL CONTRIBUYENTE
+                <div class="w-full max-w-4xl mx-auto py-4 relative">
+                    <!-- Hero Central Estilo Dimension -->
+                    <div class="dim-hero">
+                        <div class="dim-logo">
+                            <i class="fas fa-landmark"></i>
+                        </div>
+                        <div class="dim-connector"></div>
+                        <div class="dim-content">
+                            <h1>Alcaraván</h1>
+                            <p>
+                                Portal Oficial del Contribuyente · Alcaldía de San José de Guaribe<br>
+                                Autoliquidación de Patentes, Inmuebles, Vehículos y Solvencias · TCMMV BCV:
+                                <strong data-tasa="tcmmv" class="text-white font-semibold">${tasas.tcmmv.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.</strong>
+                            </p>
+                        </div>
+                        <div class="dim-connector"></div>
+                        <nav class="dim-nav" aria-label="Navegación principal del portal">
+                            <ul>
+                                <li>
+                                    <button type="button" class="dim-btn-primary" onclick="window.PortalComercio.abrirPanelLogin()">
+                                        <i class="fas fa-sign-in-alt text-[11px]"></i>
+                                        <span>Ingresar</span>
+                                    </button>
+                                </li>
+                                <li>
+                                    <button type="button" onclick="window.PortalComercio.abrirModalInscripcion()">
+                                        <span>Censo Nuevo</span>
+                                    </button>
+                                </li>
+                                <li>
+                                    <button type="button" onclick="window.PortalComercio.mostrarModalTasas()">
+                                        <span>Tasas BCV</span>
+                                    </button>
+                                </li>
+                                <li>
+                                    <button type="button" onclick="window.PortalComercio.abrirArticulado('ord_locat')">
+                                        <span>Marco Legal</span>
+                                    </button>
+                                </li>
+                            </ul>
+                        </nav>
                     </div>
 
-                    <!-- Iniciar Sesión -->
-                    <h1 class="text-3xl sm:text-4xl font-extrabold text-black tracking-tight">
-                        Iniciar Sesión
-                    </h1>
-
-                    <!-- Subtitle -->
-                    <p class="text-sm text-slate-500 max-w-sm mx-auto mt-2 leading-relaxed">
-                        Consulte su estado de cuenta, autoliquide patentes<br>y emita solvencias oficiales.
-                    </p>
-
-                    <!-- The Card -->
-                    <div class="w-full max-w-[390px] mx-auto bg-white rounded-2xl p-6 border border-slate-200 shadow-sm mt-8 text-left space-y-4">
-                        <!-- Selector de Modo de Acceso Híbrido -->
-                        <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-medium">
-                            <button id="pc-tab-rif" type="button" onclick="window.PortalComercio.cambiarLoginModo('rif')"
-                                    class="flex-1 py-1.5 rounded-lg text-center font-medium transition ${loginModo === 'rif' ? 'bg-white text-black shadow-sm' : 'text-slate-500 hover:text-black'}">
-                                Por RIF
+                    <!-- Panel Modal de Inicio de Sesion Estilo Dimension -->
+                    <div class="dim-article-overlay">
+                        <article id="dim-login-article" class="dim-article">
+                            <button type="button" class="dim-article-close" onclick="window.PortalComercio.cerrarPanelLogin()" title="Volver al inicio" aria-label="Cerrar panel de acceso">
+                                <i class="fas fa-times text-sm"></i>
                             </button>
-                            <button id="pc-tab-correo" type="button" onclick="window.PortalComercio.cambiarLoginModo('correo')"
-                                    class="flex-1 py-1.5 rounded-lg text-center font-medium transition ${loginModo === 'correo' ? 'bg-white text-black shadow-sm' : 'text-slate-500 hover:text-black'}">
-                                Por Correo
-                            </button>
-                        </div>
 
-                        <!-- Campo RIF -->
-                        <div id="pc-box-rif" class="space-y-1 ${loginModo === 'rif' ? '' : 'hidden'}">
-                            <label class="block text-xs font-medium text-slate-700">RIF o Cédula</label>
-                            <div class="flex items-center border border-slate-200 rounded-xl bg-white focus-within:border-slate-400 transition">
-                                <div class="relative shrink-0">
-                                    <select id="pc-rif-tipo" 
-                                            class="appearance-none bg-white text-slate-900 font-bold text-sm pl-3.5 pr-7 py-2.5 outline-none cursor-pointer border-r border-slate-200 rounded-l-xl"
-                                            style="color-scheme: light; min-width: 62px; background-color: #ffffff !important; color: #0f172a !important;">
-                                        <option value="J" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">J</option>
-                                        <option value="V" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">V</option>
-                                        <option value="G" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">G</option>
-                                        <option value="E" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">E</option>
-                                        <option value="C" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">C</option>
-                                        <option value="P" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">P</option>
-                                    </select>
-                                    <div class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-slate-400 text-[10px]">
-                                        <i class="fas fa-chevron-down"></i>
+                            <h2 class="major">Iniciar Sesión</h2>
+
+                            <p class="text-xs text-slate-300 mb-5 leading-relaxed">
+                                Ingrese con su RIF o correo registrado para declarar, reportar pagos y emitir solvencias municipales.
+                            </p>
+
+                            <div class="space-y-4">
+                                <!-- Selector de Modo de Acceso Híbrido -->
+                                <div class="flex items-center bg-white/10 p-1 rounded-lg text-xs font-medium border border-white/10">
+                                    <button id="pc-tab-rif" type="button" onclick="window.PortalComercio.cambiarLoginModo('rif')"
+                                            class="flex-1 py-1.5 rounded-md text-center font-medium transition ${loginModo === 'rif' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-300 hover:text-white'}">
+                                        Por RIF
+                                    </button>
+                                    <button id="pc-tab-correo" type="button" onclick="window.PortalComercio.cambiarLoginModo('correo')"
+                                            class="flex-1 py-1.5 rounded-md text-center font-medium transition ${loginModo === 'correo' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-300 hover:text-white'}">
+                                        Por Correo
+                                    </button>
+                                </div>
+
+                                <!-- Campo RIF -->
+                                <div id="pc-box-rif" class="space-y-1.5 ${loginModo === 'rif' ? '' : 'hidden'}">
+                                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">RIF o Cédula</label>
+                                    <div class="flex items-center border border-white/25 rounded-lg bg-white/5 focus-within:border-white transition">
+                                        <div class="relative shrink-0">
+                                            <select id="pc-rif-tipo"
+                                                    class="appearance-none bg-transparent text-white font-bold text-sm pl-3.5 pr-7 py-2.5 outline-none cursor-pointer border-r border-white/20 rounded-l-lg"
+                                                    style="min-width: 62px;">
+                                                <option value="J" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">J</option>
+                                                <option value="V" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">V</option>
+                                                <option value="G" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">G</option>
+                                                <option value="E" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">E</option>
+                                                <option value="C" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">C</option>
+                                                <option value="P" style="background-color: #ffffff; color: #0f172a; font-weight: bold;">P</option>
+                                            </select>
+                                            <div class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-slate-300 text-[10px]">
+                                                <i class="fas fa-chevron-down"></i>
+                                            </div>
+                                        </div>
+                                        <input type="text" id="pc-rif-numero" placeholder="Ej: 123456789"
+                                               inputmode="numeric" pattern="[0-9]*" maxlength="10"
+                                               oninput="if(window.HaciendaRIF) window.HaciendaRIF.handleInput(this, 'pc-rif-tipo')"
+                                               onkeydown="if(event.key==='Enter') window.PortalComercio.ejecutarConsultaRif()"
+                                               class="w-full bg-transparent text-white text-sm px-3 py-2.5 outline-none placeholder:text-slate-400 font-mono rounded-r-lg">
                                     </div>
                                 </div>
-                                <input type="text" id="pc-rif-numero" placeholder="Ej: 123456789" 
-                                       inputmode="numeric" pattern="[0-9]*" maxlength="10"
-                                       oninput="if(window.HaciendaRIF) window.HaciendaRIF.handleInput(this, 'pc-rif-tipo')"
-                                       onkeydown="if(event.key==='Enter') window.PortalComercio.ejecutarConsultaRif()"
-                                       class="w-full bg-transparent text-slate-800 text-sm px-3 py-2.5 outline-none placeholder:text-slate-400 font-mono rounded-r-xl">
+
+                                <!-- Campo Correo -->
+                                <div id="pc-box-correo" class="space-y-1.5 ${loginModo === 'correo' ? '' : 'hidden'}">
+                                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">Correo Electrónico Registrado</label>
+                                    <div class="flex items-center border border-white/25 rounded-lg bg-white/5 focus-within:border-white transition overflow-hidden">
+                                        <input type="email" id="pc-login-correo" placeholder="correo@comercio.com"
+                                               onkeydown="if(event.key==='Enter') window.PortalComercio.ejecutarConsultaRif()"
+                                               class="w-full bg-transparent text-white text-sm px-3 py-2.5 outline-none placeholder:text-slate-400">
+                                    </div>
+                                </div>
+
+                                <!-- Campo Contraseña -->
+                                <div class="space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">Contraseña de Acceso</label>
+                                        <button type="button" onclick="window.PortalComercio.abrirRecuperarClave()"
+                                                class="text-[11px] text-slate-300 hover:text-white transition underline underline-offset-2">
+                                            ¿Olvidó su clave?
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center border border-white/25 rounded-lg bg-white/5 focus-within:border-white transition overflow-hidden px-3">
+                                        <input type="password" id="pc-login-clave" placeholder="••••••••"
+                                               onkeydown="if(event.key==='Enter') window.PortalComercio.ejecutarConsultaRif()"
+                                               class="w-full bg-transparent text-white text-sm py-2.5 outline-none placeholder:text-slate-400">
+                                        <button type="button" onclick="window.PortalComercio.toggleVerClave()"
+                                                class="text-slate-300 hover:text-white transition pl-2 text-xs" title="Mostrar u ocultar contraseña">
+                                            <i id="pc-clave-eye" class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
+                                    <button type="button" onclick="window.PortalComercio.ejecutarConsultaRif()"
+                                            class="flex-1 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs uppercase tracking-widest rounded-lg py-3 transition flex items-center justify-center gap-2 shadow-sm">
+                                        <span>Ingresar</span>
+                                        <i class="fas fa-arrow-right text-[11px]"></i>
+                                    </button>
+                                    <button type="button" onclick="window.PortalComercio.abrirModalInscripcion()"
+                                            class="px-4 py-3 border border-white/30 hover:border-white hover:bg-white/10 text-white font-semibold text-xs uppercase tracking-wider rounded-lg transition text-center">
+                                        Censo Nuevo
+                                    </button>
+                                </div>
+
+                                <div class="text-center pt-2 border-t border-white/10">
+                                    <span class="text-[11px] text-slate-400">
+                                        Atención presencial: Taquilla de Rentas Municipales · 8:00 AM a 4:00 PM
+                                    </span>
+                                </div>
                             </div>
-                        </div>
-
-                        <!-- Campo Correo -->
-                        <div id="pc-box-correo" class="space-y-1 ${loginModo === 'correo' ? '' : 'hidden'}">
-                            <label class="block text-xs font-medium text-slate-700">Correo Electrónico Registrado</label>
-                            <div class="flex items-center border border-slate-200 rounded-xl bg-white focus-within:border-slate-400 transition overflow-hidden">
-                                <input type="email" id="pc-login-correo" placeholder="correo@comercio.com"
-                                       onkeydown="if(event.key==='Enter') window.PortalComercio.ejecutarConsultaRif()"
-                                       class="w-full bg-transparent text-slate-800 text-sm px-3 py-2.5 outline-none placeholder:text-slate-400">
-                            </div>
-                        </div>
-
-                        <!-- Campo Contraseña -->
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between">
-                                <label class="block text-xs font-medium text-slate-700">Contraseña de Acceso</label>
-                                <button type="button" onclick="window.PortalComercio.abrirRecuperarClave()" 
-                                        class="text-[11px] text-slate-400 hover:text-black transition">
-                                    ¿Olvidó su clave?
-                                </button>
-                            </div>
-                            <div class="flex items-center border border-slate-200 rounded-xl bg-white focus-within:border-slate-400 transition overflow-hidden px-3">
-                                <input type="password" id="pc-login-clave" placeholder="••••••••"
-                                       onkeydown="if(event.key==='Enter') window.PortalComercio.ejecutarConsultaRif()"
-                                       class="w-full bg-transparent text-slate-800 text-sm py-2.5 outline-none placeholder:text-slate-400">
-                                <button type="button" onclick="window.PortalComercio.toggleVerClave()" 
-                                        class="text-slate-400 hover:text-slate-600 transition pl-2 text-xs" title="Mostrar u ocultar contraseña">
-                                    <i id="pc-clave-eye" class="fas fa-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <button onclick="window.PortalComercio.ejecutarConsultaRif()" 
-                                class="w-full bg-black hover:bg-neutral-800 text-white font-medium text-sm rounded-xl py-3 transition flex items-center justify-center gap-2 shadow-sm"
-                                style="background-color: #000000 !important; color: #ffffff !important;">
-                            <span style="color: #ffffff !important;">Ingresar</span>
-                            <span style="color: #ffffff !important;">→</span>
-                        </button>
-
-                        <div class="text-center pt-1">
-                            <button onclick="window.PortalComercio.abrirModalInscripcion()" 
-                                    class="text-xs text-slate-500 hover:text-black transition">
-                                ¿Comercio nuevo? Solicitar censo municipal
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Footnote below the card -->
-                    <div class="text-xs text-slate-400 text-center mt-6">
-                        Atención presencial: Taquilla de Rentas Municipales · 8:00 AM a 4:00 PM
+                        </article>
                     </div>
                 </div>
 
@@ -986,6 +1060,8 @@
         },
 
         renderDashboardSuite: function(container) {
+            this._dimLoginAbierto = false;
+            document.body.classList.remove('dim-landing-active', 'dim-modal-open');
             const store = global.HaciendaStore;
             const c = activeContribuyente;
             const tasas = getTasasInfo();
